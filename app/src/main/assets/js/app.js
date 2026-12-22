@@ -2267,6 +2267,7 @@ function renderCurrentEvent() {
   }
 
   const choicesList = (locEv.choices || currentEv.choices || []).map((c, idx) => {
+    const rawFx = (c && c.fx) || ((currentEv.choices && currentEv.choices[idx] && currentEv.choices[idx].fx) || null);
     let stampActionType = 'acc';
     let stampActionLabel = isEn ? '✅ APPROVE' : '✅ SETUJUI (ACC)';
     if (idx === 1) {
@@ -2276,17 +2277,23 @@ function renderCurrentEvent() {
       stampActionType = 'compromise';
       stampActionLabel = isEn ? '⚖️ COMPROMISE' : '⚖️ KOMPROMI / LOBI';
     }
+    const impactHintsHtml = typeof buildChoiceImpactHints === 'function' ? buildChoiceImpactHints(rawFx, isEn) : '';
+    const safeLabel = c.t || '';
+    const safeDesc = c.d || '';
     return `
       <button class="choiceBtn choiceBtnInteractive" onclick="handleChoiceClickWithStamp(${idx})">
-        <div class="stampBadgeAction ${stampActionType}">${stampActionLabel}</div>
-        <div class="choiceLabel">${typeof highlightGovTerms === 'function' ? highlightGovTerms(c.t) : c.t}</div>
-        <div class="choiceDesc">${typeof highlightGovTerms === 'function' ? highlightGovTerms(c.d) : c.d}</div>
+        <div class="choiceTopRow">
+          <div class="stampBadgeAction ${stampActionType}">${stampActionLabel}</div>
+          ${impactHintsHtml}
+        </div>
+        <div class="choiceLabel">${safeLabel}</div>
+        <div class="choiceDesc">${safeDesc}</div>
       </button>
     `;
   }).join('');
 
-  const rawText = locEv.text || currentEv.text || '';
-  const rawTitle = locEv.title || currentEv.title || (isEn ? 'City Event' : 'Peristiwa Kota');
+  const rawText = (locEv.text || currentEv.text || '').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+  const rawTitle = (locEv.title || currentEv.title || (isEn ? 'City Event' : 'Peristiwa Kota')).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
   const evTextHighlighted = typeof highlightGovTerms === 'function' ? highlightGovTerms(rawText) : rawText;
   const evTitleHighlighted = typeof highlightGovTerms === 'function' ? highlightGovTerms(rawTitle) : rawTitle;
 
@@ -2409,6 +2416,10 @@ function renderCurrentEvent() {
       </div>
     ` : ''}
 
+    <div class="eventSceneBannerWrap">
+      ${typeof buildEventSceneBanner === 'function' ? buildEventSceneBanner(currentEv, locEv, isEn) : ''}
+    </div>
+
     <div class="eventHeader">
       <div class="eventIcon">${currentEv.icon || '📜'}</div>
       <div>
@@ -2418,12 +2429,6 @@ function renderCurrentEvent() {
     </div>
     <div class="eventText">${evTextHighlighted}</div>
     ${actorTags ? `<div class="actorBadges">${actorTags}</div>` : ''}
-
-    <!-- NARRATIVE UPGRADE 2: HIGH-STAKES CALLOUT -->
-    <div class="eventStakesCallout">
-      <span style="font-size:16px;line-height:1;">⚠️</span>
-      <div>${highStakesNote}</div>
-    </div>
 
     <div class="stampOverlay stampOverlayAcc" id="stampOverlayAcc">${isEn ? 'APPROVED / EXECUTIVE ORDER' : 'DISETUJUI / ACC'}</div>
     <div class="stampOverlay stampOverlayReject" id="stampOverlayReject">${isEn ? 'REJECTED / DISMISSED' : 'DITOLAK / DISPOSISI'}</div>
@@ -10831,6 +10836,18 @@ function triggerCameraFlash() {
  * FITUR INTERAKTIF 4: STEMPEL DINAMIS (ACC / DITOLAK) & GESTUR SWIPE
  * ========================================================================================== */
 function handleChoiceClickWithStamp(choiceIdx) {
+  try {
+    if (navigator.vibrate) {
+      navigator.vibrate(choiceIdx === 1 ? [18, 24, 18] : 22);
+    }
+  } catch (e) {}
+  try {
+    const ev = typeof getCurrentEvent === 'function' ? getCurrentEvent() : null;
+    const choice = (ev && ev.choices && ev.choices[choiceIdx]) ? ev.choices[choiceIdx] : null;
+    if (choice && typeof spawnFloatingDeltas === 'function') {
+      spawnFloatingDeltas(choice);
+    }
+  } catch (e) {}
   triggerStampVisualEffect(choiceIdx);
   setTimeout(() => {
     handleChoiceClick(choiceIdx);
@@ -11559,4 +11576,248 @@ window.closeSecretaryBriefingModal = closeSecretaryBriefingModal;
 window.switchSecretaryTab = switchSecretaryTab;
 window.executeSecretaryDisposition = executeSecretaryDisposition;
 window.notifySecretaryBriefingReady = notifySecretaryBriefingReady;
+
+/* ==========================================================================================
+ * UX UPGRADE: SCENE BANNERS, IMPACT HINTS, FLOATING DELTAS, QUICK START & MOBILE NAV
+ * ========================================================================================== */
+function buildChoiceImpactHints(fx, isEn) {
+  if (!fx || typeof fx !== 'object') return '';
+  const items = [];
+  const pushHint = (icon, val, invertBad, labelId, labelEn) => {
+    if (val == null || val === 0) return;
+    const isGood = invertBad ? val < 0 : val > 0;
+    const arrow = val > 0 ? '↑' : '↓';
+    const cls = isGood ? 'impactGood' : 'impactBad';
+    const title = isEn ? labelEn : labelId;
+    items.push(`<span class="impactHintPill ${cls}" title="${title}">${icon} ${arrow}</span>`);
+  };
+  pushHint('💰', fx.apbd, false, 'Kas APBD', 'APBD Budget');
+  pushHint('😊', fx.sat, false, 'Kepuasan Warga', 'Approval');
+  pushHint('⚠️', fx.risk, true, 'Risiko Korupsi', 'Corruption Risk');
+  if (items.length < 3) pushHint('🏛️', fx.pad, false, 'PAD', 'Local Revenue');
+  if (items.length < 3) pushHint('🏗️', fx.infra, false, 'Infrastruktur', 'Infrastructure');
+  if (items.length < 3) pushHint('🚗', fx.traffic, true, 'Kemacetan', 'Traffic');
+  if (items.length < 3) pushHint('🌿', fx.env, false, 'Lingkungan', 'Environment');
+  if (items.length < 3) pushHint('🌊', fx.flood, true, 'Risiko Banjir', 'Flood Risk');
+  if (items.length < 3) pushHint('📈', fx.inv, false, 'Investasi', 'Investment');
+  if (items.length === 0) return '';
+  return `<div class="choiceImpactHints">${items.slice(0, 3).join('')}</div>`;
+}
+
+function buildEventSceneBanner(currentEv, locEv, isEn) {
+  const cat = ((locEv && locEv.cat) || (currentEv && currentEv.cat) || '').toLowerCase();
+  const title = ((locEv && locEv.title) || (currentEv && currentEv.title) || '').toLowerCase();
+  const text = ((locEv && locEv.text) || (currentEv && currentEv.text) || '').toLowerCase();
+  const key = `${cat} ${title} ${text}`;
+
+  let grad = 'linear-gradient(135deg,#0f2342,#1e3a5f)';
+  let badge = isEn ? 'CITY HALL DESK' : 'MEJA WALIKOTA';
+  let accent = '#60a5fa';
+  let art = '';
+
+  if (/korup|kpk|tipikor|bpk|kejaksa|suap|audit|skandal|hukum|ott/.test(key)) {
+    grad = 'linear-gradient(135deg,#2a0f18,#451221)';
+    badge = isEn ? 'INTEGRITY & LAW' : 'HUKUM & INTEGRITAS';
+    accent = '#f87171';
+    art = `<g opacity="0.9">
+      <line x1="250" y1="22" x2="310" y2="22" stroke="#fca5a5" stroke-width="3" stroke-linecap="round"/>
+      <line x1="280" y1="14" x2="280" y2="56" stroke="#fca5a5" stroke-width="3"/>
+      <path d="M248 22 L240 40 L256 40 Z M312 22 L304 40 L320 40 Z" fill="rgba(248,113,113,0.45)" stroke="#fecaca" stroke-width="1.5"/>
+      <rect x="262" y="54" width="36" height="6" rx="3" fill="#fca5a5"/>
+      <circle cx="80" cy="36" r="24" fill="rgba(239,68,68,0.16)" stroke="#f87171" stroke-width="1.5" stroke-dasharray="4 3"/>
+    </g>`;
+  } else if (/demo|mahasiswa|buruh|protes|unjuk|mogok|massa|aksi|kerusuhan/.test(key)) {
+    grad = 'linear-gradient(135deg,#33180f,#572214)';
+    badge = isEn ? 'PUBLIC VOICE' : 'SUARA & AKSI MASSA';
+    accent = '#fb923c';
+    art = `<g opacity="0.92">
+      <circle cx="246" cy="34" r="7" fill="#fdba74"/><rect x="239" y="42" width="14" height="18" rx="4" fill="#ea580c"/>
+      <circle cx="272" cy="30" r="8" fill="#fed7aa"/><rect x="264" y="39" width="16" height="21" rx="4" fill="#f97316"/>
+      <circle cx="298" cy="35" r="7" fill="#fdba74"/><rect x="291" y="43" width="14" height="17" rx="4" fill="#c2410c"/>
+      <rect x="280" y="10" width="34" height="16" rx="3" fill="#fff" opacity="0.9"/><line x1="283" y1="26" x2="283" y2="42" stroke="#fed7aa" stroke-width="2"/>
+      <rect x="286" y="16" x2="308" y2="16" stroke="#c2410c" stroke-width="2"/>
+    </g>`;
+  } else if (/banjir|bencana|hujan|polusi|sampah|lingkungan|iklim|hijau|hutan|air|kebakaran/.test(key)) {
+    grad = 'linear-gradient(135deg,#082f2e,#0f4c4c)';
+    badge = isEn ? 'ENVIRONMENT & DISASTER' : 'LINGKUNGAN & BENCANA';
+    accent = '#2dd4bf';
+    art = `<g opacity="0.92">
+      <path d="M210 50 Q235 38 260 50 T310 50 T360 50 L360 72 L210 72 Z" fill="rgba(45,212,191,0.32)"/>
+      <circle cx="252" cy="34" r="14" fill="#10b981" opacity="0.75"/><rect x="250" y="46" width="4" height="14" fill="#78350f"/>
+      <circle cx="288" cy="28" r="18" fill="#34d399" opacity="0.7"/><rect x="286" y="44" width="4" height="16" fill="#78350f"/>
+      <path d="M225 18 Q232 10 242 14 Q250 8 258 18 Z" fill="rgba(255,255,255,0.28)"/>
+    </g>`;
+  } else if (/dprd|parlemen|fraksi|politik|perda|pemilu|kampanye|interpelasi|pemakzulan|sidang/.test(key)) {
+    grad = 'linear-gradient(135deg,#1d1538,#31205e)';
+    badge = isEn ? 'COUNCIL & POLITICS' : 'POLITIK & DPRD';
+    accent = '#c084fc';
+    art = `<g opacity="0.92">
+      <polygon points="236,28 280,10 324,28" fill="#a855f7" opacity="0.6" stroke="#e9d5ff" stroke-width="1.5"/>
+      <rect x="242" y="29" width="76" height="4" fill="#e9d5ff"/>
+      <rect x="248" y="34" width="8" height="22" fill="#d8b4fe" opacity="0.85"/>
+      <rect x="266" y="34" width="8" height="22" fill="#d8b4fe" opacity="0.85"/>
+      <rect x="284" y="34" width="8" height="22" fill="#d8b4fe" opacity="0.85"/>
+      <rect x="302" y="34" width="8" height="22" fill="#d8b4fe" opacity="0.85"/>
+      <rect x="236" y="56" width="88" height="6" rx="2" fill="#c084fc"/>
+    </g>`;
+  } else if (/transport|macet|bus|mrt|lrt|jalan|flyover|jembatan|infra|bandara|proyek|perumahan/.test(key)) {
+    grad = 'linear-gradient(135deg,#0c223d,#164168)';
+    badge = isEn ? 'INFRASTRUCTURE' : 'INFRASTRUKTUR & KOTA';
+    accent = '#38bdf8';
+    art = `<g opacity="0.92">
+      <rect x="228" y="22" width="22" height="44" fill="rgba(56,189,248,0.35)" stroke="#7dd3fc" stroke-width="1"/>
+      <rect x="256" y="12" width="26" height="54" fill="rgba(56,189,248,0.45)" stroke="#bae6fd" stroke-width="1"/>
+      <rect x="288" y="28" width="22" height="38" fill="rgba(56,189,248,0.3)" stroke="#7dd3fc" stroke-width="1"/>
+      <path d="M210 56 Q275 40 340 56" fill="none" stroke="#fde047" stroke-width="3"/>
+      <line x1="210" y1="62" x2="340" y2="62" stroke="#94a3b8" stroke-width="2" stroke-dasharray="6 5"/>
+    </g>`;
+  } else if (/ekonomi|umkm|invest|pajak|apbd|pad|pasar|harga|inflasi|bisnis|pabrik/.test(key)) {
+    grad = 'linear-gradient(135deg,#0b2e22,#144d38)';
+    badge = isEn ? 'ECONOMY & BUDGET' : 'EKONOMI & APBD';
+    accent = '#34d399';
+    art = `<g opacity="0.92">
+      <rect x="234" y="42" width="12" height="20" rx="2" fill="#34d399" opacity="0.65"/>
+      <rect x="254" y="34" width="12" height="28" rx="2" fill="#34d399" opacity="0.8"/>
+      <rect x="274" y="26" width="12" height="36" rx="2" fill="#6ee7b7" opacity="0.85"/>
+      <rect x="294" y="16" width="12" height="46" rx="2" fill="#a7f3d0"/>
+      <polyline points="232,40 258,28 280,22 308,10" fill="none" stroke="#fde047" stroke-width="2.5" stroke-linecap="round"/>
+      <circle cx="308" cy="10" r="3.5" fill="#fde047"/>
+    </g>`;
+  } else {
+    art = `<g opacity="0.85">
+      <rect x="230" y="26" width="18" height="40" fill="rgba(96,165,250,0.28)"/>
+      <rect x="254" y="14" width="24" height="52" fill="rgba(96,165,250,0.4)"/>
+      <rect x="284" y="22" width="20" height="44" fill="rgba(96,165,250,0.32)"/>
+      <rect x="310" y="32" width="16" height="34" fill="rgba(96,165,250,0.24)"/>
+      <circle cx="298" cy="12" r="4" fill="#fde047" opacity="0.8"/>
+    </g>`;
+  }
+
+  return `
+    <div class="eventSceneBanner" style="background:${grad};border-color:${accent}44;">
+      <div class="eventSceneMeta">
+        <span class="eventScenePill" style="color:${accent};border-color:${accent}55;background:${accent}18;">${badge}</span>
+        <span class="eventSceneSub">${isEn ? 'Nusapura Live Brief' : 'Laporan Langsung Kota'}</span>
+      </div>
+      <svg class="eventSceneSvg" viewBox="0 0 360 72" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+        ${art}
+      </svg>
+    </div>
+  `;
+}
+
+function spawnFloatingDeltas(choice) {
+  if (!choice || !choice.fx) return;
+  const host = document.getElementById('eventCard') || document.body;
+  const rect = host.getBoundingClientRect();
+  const entries = [];
+  if (choice.fx.apbd) entries.push({ txt: `${choice.fx.apbd > 0 ? '+' : ''}${choice.fx.apbd}T 💰`, good: choice.fx.apbd > 0 });
+  if (choice.fx.sat) entries.push({ txt: `${choice.fx.sat > 0 ? '+' : ''}${choice.fx.sat}% 😊`, good: choice.fx.sat > 0 });
+  if (choice.fx.risk) entries.push({ txt: `${choice.fx.risk > 0 ? '+' : ''}${choice.fx.risk} ⚠️`, good: choice.fx.risk < 0 });
+  if (choice.fx.pad) entries.push({ txt: `${choice.fx.pad > 0 ? '+' : ''}${choice.fx.pad}T PAD`, good: choice.fx.pad > 0 });
+  if (entries.length === 0) return;
+
+  entries.slice(0, 3).forEach((item, idx) => {
+    const el = document.createElement('div');
+    el.className = `floatingDeltaChip ${item.good ? 'good' : 'bad'}`;
+    el.textContent = item.txt;
+    const baseLeft = rect.left + (rect.width * 0.25) + (idx * 90);
+    el.style.left = `${Math.max(12, Math.min(window.innerWidth - 110, baseLeft))}px`;
+    el.style.top = `${Math.max(70, rect.top + 36)}px`;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 1250);
+  });
+}
+
+function startQuickGame() {
+  try {
+    if (typeof AudioManager !== 'undefined') AudioManager.playSfx('sfx_mulai');
+    if (typeof resetState === 'function') {
+      resetState();
+    }
+    state.selectedDiff = state.selectedDiff || 'normal';
+    if (typeof MAYOR_CANDIDATES !== 'undefined' && MAYOR_CANDIDATES.length > 0) {
+      state.selectedMayor = MAYOR_CANDIDATES[0].id;
+      state.mayorCandidate = MAYOR_CANDIDATES[0];
+    }
+    if (typeof VICE_MAYOR_CANDIDATES !== 'undefined' && VICE_MAYOR_CANDIDATES.length > 0) {
+      state.selectedVice = VICE_MAYOR_CANDIDATES[0].id;
+      state.viceMayorCandidate = VICE_MAYOR_CANDIDATES[0];
+    }
+    if (typeof CAMPAIGN_PROMISES_POOL !== 'undefined' && CAMPAIGN_PROMISES_POOL.length >= 3) {
+      state.selectedPromises = CAMPAIGN_PROMISES_POOL.slice(0, 3).map(p => p.id || p.title || p);
+    }
+    if (typeof hideAllScreens === 'function') hideAllScreens();
+    const startScreen = document.getElementById('startScreen');
+    if (startScreen) startScreen.classList.remove('show');
+    const appEl = document.getElementById('app');
+    if (appEl) appEl.style.display = 'block';
+    const hamFab = document.getElementById('hamburgerFab');
+    if (hamFab) hamFab.style.display = '';
+    startMainGameTerm(1);
+    if (typeof switchMobileTab === 'function') switchMobileTab('keputusan');
+    if (typeof showToast === 'function') {
+      const isEn = (typeof currentLang !== 'undefined' && currentLang === 'en');
+      showToast(isEn ? '⚡ Quick Start active! Welcome to City Hall.' : '⚡ Main Cepat aktif! Selamat bertugas, Walikota.');
+    }
+  } catch (err) {
+    console.error('Quick Start fallback to wizard:', err);
+    const btn = document.getElementById('btnStartNew');
+    if (btn) btn.click();
+  }
+}
+
+window.__handleAndroidBack = function () {
+  // 1. Close 3D office modal if open
+  const office = document.getElementById('office3dModal');
+  if (office && office.style.display !== 'none' && office.classList.contains('show')) {
+    if (typeof closeOffice3dModal === 'function') closeOffice3dModal();
+    else office.style.display = 'none';
+    return true;
+  }
+  // 2. Close topmost visible modalOverlay or modalBackdrop
+  const modals = Array.from(document.querySelectorAll('.modalOverlay.show, .modalBackdrop[style*="flex"]'));
+  if (modals.length > 0) {
+    const top = modals[modals.length - 1];
+    top.classList.remove('show');
+    if (top.classList.contains('modalBackdrop')) top.style.display = 'none';
+    if (top.id === 'office3dModal' && typeof closeOffice3dModal === 'function') closeOffice3dModal();
+    return true;
+  }
+  // 3. Return from setup screens to start screen
+  const activeOverlay = document.querySelector('.overlayScreen.show');
+  if (activeOverlay && activeOverlay.id !== 'startScreen') {
+    if (typeof showStartScreen === 'function') {
+      showStartScreen();
+      return true;
+    }
+  }
+  return false;
+};
+
+function switchMobileTab(tab) {
+  const btns = document.querySelectorAll('#mobileBottomNav .mNavBtn');
+  btns.forEach(b => b.classList.toggle('active', b.getAttribute('data-mtab') === tab));
+
+  if (tab === 'keputusan') {
+    if (typeof closeOffice3dModal === 'function') closeOffice3dModal();
+    const card = document.getElementById('eventCard');
+    if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } else if (tab === 'kota3d') {
+    if (typeof openOffice3dModal === 'function') openOffice3dModal();
+  } else if (tab === 'pemerintahan') {
+    const ham = document.getElementById('btnShowHamburger');
+    if (ham) ham.click();
+  } else if (tab === 'profil') {
+    const life = document.getElementById('btnShowLife');
+    if (life) life.click();
+  }
+}
+
+window.buildChoiceImpactHints = buildChoiceImpactHints;
+window.buildEventSceneBanner = buildEventSceneBanner;
+window.spawnFloatingDeltas = spawnFloatingDeltas;
+window.startQuickGame = startQuickGame;
+window.switchMobileTab = switchMobileTab;
+
 

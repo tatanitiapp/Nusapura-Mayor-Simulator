@@ -50,12 +50,31 @@ class MainActivity : ComponentActivity() {
     super.onCreate(savedInstanceState)
     enableEdgeToEdge()
 
+    var lastBackPressTime = 0L
     onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
       override fun handleOnBackPressed() {
-        if (webView?.canGoBack() == true) {
-          webView?.goBack()
-        } else {
+        val wv = webView
+        if (wv == null) {
           finish()
+          return
+        }
+        wv.evaluateJavascript(
+          "(function(){ return typeof window.__handleAndroidBack === 'function' ? window.__handleAndroidBack() : false; })()"
+        ) { result ->
+          if (result == "true") {
+            return@evaluateJavascript
+          }
+          val now = System.currentTimeMillis()
+          if (now - lastBackPressTime < 2000L) {
+            finish()
+          } else {
+            lastBackPressTime = now
+            android.widget.Toast.makeText(
+              this@MainActivity,
+              "Tekan kembali sekali lagi untuk keluar",
+              android.widget.Toast.LENGTH_SHORT
+            ).show()
+          }
         }
       }
     })
@@ -111,12 +130,10 @@ class MainActivity : ComponentActivity() {
         useWideViewPort = false
         loadWithOverviewMode = false
         textZoom = 100
-        cacheMode = WebSettings.LOAD_NO_CACHE
+        cacheMode = WebSettings.LOAD_DEFAULT
         mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
         mediaPlaybackRequiresUserGesture = false
       }
-
-      clearCache(true)
 
       webViewClient = object : WebViewClient() {
         override fun onReceivedError(
@@ -132,14 +149,15 @@ class MainActivity : ComponentActivity() {
           view: WebView?,
           detail: RenderProcessGoneDetail?
         ): Boolean {
-          Log.w("MayorSimulator", "Render process gone; recreating WebView with software rasterization")
+          val retrySoftware = forceSoftware || (detail?.didCrash() == false)
+          Log.w("MayorSimulator", "Render process gone; recreating WebView (software=$retrySoftware)")
           rootLayout.post {
             try {
               if (view != null) {
                 rootLayout.removeView(view)
                 view.destroy()
               }
-              initWebView(forceSoftware = true)
+              initWebView(forceSoftware = retrySoftware)
             } catch (e: Exception) {
               Log.e("MayorSimulator", "Failed to recreate WebView", e)
             }

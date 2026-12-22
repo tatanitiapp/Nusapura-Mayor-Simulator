@@ -3905,6 +3905,211 @@ body.city-prosperous {
   transition: transform 0.04s ease-out;
 }
 
+/* ==================== UX UPGRADE: SCENE BANNER, IMPACT HINTS & MOBILE NAV ==================== */
+.eventSceneBannerWrap {
+  margin-bottom: 12px;
+}
+
+.eventSceneBanner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 70px;
+  border-radius: 12px;
+  border: 1px solid rgba(96, 165, 250, 0.28);
+  overflow: hidden;
+  padding: 0 12px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.eventSceneMeta {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.eventScenePill {
+  display: inline-block;
+  width: fit-content;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.8px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid;
+  text-transform: uppercase;
+}
+
+.eventSceneSub {
+  font-size: 11px;
+  color: rgba(226, 232, 240, 0.8);
+  font-weight: 600;
+}
+
+.eventSceneSvg {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 65%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.choiceTopRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  width: 100%;
+  margin-bottom: 4px;
+}
+
+.choiceImpactHints {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.impactHintPill {
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  letter-spacing: 0.2px;
+}
+
+.impactHintPill.impactGood {
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(52, 211, 153, 0.4);
+  color: #6ee7b7;
+}
+
+.impactHintPill.impactBad {
+  background: rgba(239, 68, 68, 0.16);
+  border-color: rgba(248, 113, 113, 0.4);
+  color: #fca5a5;
+}
+
+/* Unified choice button consistency across breakpoints */
+.choiceBtn {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 54px;
+  text-align: left;
+  border-radius: 12px !important;
+  padding: 12px 14px !important;
+}
+
+/* Floating delta chips after choosing */
+.floatingDeltaChip {
+  position: fixed;
+  z-index: 4200;
+  font-size: 13px;
+  font-weight: 900;
+  padding: 5px 10px;
+  border-radius: 999px;
+  pointer-events: none;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  animation: floatDeltaUp 1.2s ease-out forwards;
+}
+
+.floatingDeltaChip.good {
+  background: rgba(6, 78, 59, 0.94);
+  border: 1px solid #34d399;
+  color: #a7f3d0;
+}
+
+.floatingDeltaChip.bad {
+  background: rgba(127, 29, 29, 0.94);
+  border: 1px solid #f87171;
+  color: #fecaca;
+}
+
+@keyframes floatDeltaUp {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.92);
+  }
+  18% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-48px) scale(0.96);
+  }
+}
+
+/* Mobile bottom navigation bar */
+#app {
+  padding-bottom: 78px !important;
+}
+
+.mobileBottomNav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1200;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  background: rgba(9, 14, 28, 0.94);
+  backdrop-filter: blur(12px);
+  border-top: 1px solid rgba(148, 163, 184, 0.2);
+  padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.mNavBtn {
+  appearance: none;
+  background: transparent;
+  border: none;
+  color: #94a3b8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px 4px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+.mNavBtn.active {
+  color: #fde047;
+  background: rgba(212, 169, 79, 0.16);
+}
+
+.mNavIcon {
+  font-size: 18px;
+  line-height: 1.1;
+}
+
+.mNavLabel {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+}
+
+@media (min-width: 960px) {
+  .mobileBottomNav {
+    left: 50%;
+    transform: translateX(-50%);
+    max-width: 520px;
+    bottom: 12px;
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    border-radius: 16px;
+  }
+}
+
+
 
 
 

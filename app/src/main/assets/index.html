@@ -100,12 +100,12 @@
     </div>
 
     <div class="menuList">
-      <button class="menuBtn primary" id="btnStartNew"><span class="menuIcon">🗳️</span> <span data-i18n="menu_new_game">Mulai Baru (New Game)</span></button>
-      <button class="menuBtn" id="btnMenuContinue"><span class="menuIcon">📂</span> <span data-i18n="menu_continue">Lanjutkan (Continue)</span></button>
+      <button class="menuBtn primary" id="btnQuickStart" onclick="startQuickGame()"><span class="menuIcon">⚡</span> <span>Main Cepat (Langsung Menjabat)</span></button>
+      <button class="menuBtn" id="btnStartNew"><span class="menuIcon">🗳️</span> <span data-i18n="menu_new_game">Mulai Baru (Kustomisasi 4 Langkah)</span></button>
+      <button class="menuBtn" id="btnMenuOffice3d" onclick="openOffice3dModal()"><span class="menuIcon">🏛️</span> <span data-i18n="menu_office_3d">Ruang Kerja Walikota 3D</span></button>
       <button class="menuBtn" id="btnMenuEncyclopedia"><span class="menuIcon">📖</span> <span data-i18n="menu_encyc">Ensiklopedia Pemerintahan</span></button>
       <button class="menuBtn" id="btnMenuAchievement"><span class="menuIcon">🏆</span> <span data-i18n="menu_ach">Pencapaian (Achievements)</span></button>
-      <button class="menuBtn" id="btnMenuGallery" onclick="GalleryManager.openGalleryModal()"><span class="menuIcon">🏛️</span> <span data-i18n="menu_gallery">Galeri Epilog Akhir Jabatan</span></button>
-      <button class="menuBtn" id="btnMenuOffice3d" onclick="openOffice3dModal()"><span class="menuIcon">🏛️</span> <span data-i18n="menu_office_3d">Ruang Kerja Walikota 3D</span></button>
+      <button class="menuBtn" id="btnMenuGallery" onclick="GalleryManager.openGalleryModal()"><span class="menuIcon">🖼️</span> <span data-i18n="menu_gallery">Galeri Epilog Akhir Jabatan</span></button>
       <button class="menuBtn" id="btnMenuSettings"><span class="menuIcon">⚙️</span> <span data-i18n="menu_settings">Pengaturan (Settings)</span></button>
       <button class="menuBtn" id="btnMenuAbout"><span class="menuIcon">ℹ️</span> <span data-i18n="menu_about">Tentang (About)</span></button>
     </div>
@@ -592,6 +592,25 @@
       </div>
     </div>
   </div>
+  <!-- MOBILE BOTTOM NAVIGATION BAR (4 CORE TABS) -->
+  <nav id="mobileBottomNav" class="mobileBottomNav" aria-label="Navigasi Utama">
+    <button class="mNavBtn active" data-mtab="keputusan" onclick="switchMobileTab('keputusan')">
+      <span class="mNavIcon">📜</span>
+      <span class="mNavLabel">Keputusan</span>
+    </button>
+    <button class="mNavBtn" data-mtab="kota3d" onclick="switchMobileTab('kota3d')">
+      <span class="mNavIcon">🏛️</span>
+      <span class="mNavLabel">Kota 3D</span>
+    </button>
+    <button class="mNavBtn" data-mtab="pemerintahan" onclick="switchMobileTab('pemerintahan')">
+      <span class="mNavIcon">⚖️</span>
+      <span class="mNavLabel">Kendali</span>
+    </button>
+    <button class="mNavBtn" data-mtab="profil" onclick="switchMobileTab('profil')">
+      <span class="mNavIcon">👤</span>
+      <span class="mNavLabel">Profil</span>
+    </button>
+  </nav>
 </div>
 
 <!-- ==================== MODAL: YEAR SUMMARY ==================== -->
@@ -1602,8 +1621,8 @@
           <button class="timeBtn" onclick="Office3D.setTimeOfDay('sunset')" title="Waktu Senja (Sunset)" style="padding:4px 8px;font-size:12px;background:transparent;border:none;color:#fb923c;cursor:pointer;">🌇</button>
           <button class="timeBtn" onclick="Office3D.setTimeOfDay('night')" title="Waktu Malam (Night)" style="padding:4px 8px;font-size:12px;background:transparent;border:none;color:#818cf8;cursor:pointer;">🌙</button>
         </div>
-        <button onclick="Office3D.sitAtDesk()" title="Duduk Kembali di Meja Kerja" style="padding:6px 12px;font-size:12px;font-weight:800;background:rgba(212,169,79,0.2);border:1px solid #d4af37;color:#fde047;border-radius:6px;cursor:pointer;display:inline-flex;align-items:center;gap:4px;" data-i18n="office_3d_sit_btn">🪑 <span data-i18n="office_3d_sit_label">Duduk di Meja</span></button>
-        <button class="closeX" aria-label="Tutup" onclick="closeOffice3dModal()" style="font-size:22px;color:#f87171;background:rgba(239,68,68,0.15);border:1px solid rgba(239,68,68,0.3);border-radius:8px;width:38px;height:38px;display:flex;align-items:center;justify-content:center;cursor:pointer;">✕</button>
+        <button onclick="Office3D.sitAtDesk()" title="Duduk Kembali di Meja Kerja" style="padding:6px 12px;font-size:12px;font-weight:800;background:rgba(212,169,79,0.2);border:1px solid #d4af37;color:#fde047;border-radius:6px;cursor:pointer;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;" data-i18n="office_3d_sit_btn">🪑 <span data-i18n="office_3d_sit_label">Duduk di Meja</span></button>
+        <button class="closeX" aria-label="Tutup" onclick="closeOffice3dModal()" style="position:static;transform:none;flex-shrink:0;font-size:20px;color:#f87171;background:rgba(239,68,68,0.15);border:1px solid rgba(239,68,68,0.3);border-radius:8px;width:36px;height:36px;display:flex;align-items:center;justify-content:center;cursor:pointer;">✕</button>
       </div>
     </div>
 
@@ -1614,8 +1633,8 @@
         👆 Geser layar untuk menoleh • Gunakan analog 🕹️ / WASD untuk berjalan • Ketuk objek untuk interaksi
       </div>
 
-      <!-- VIRTUAL JOYSTICK FOR FREE-ROAM WALKING -->
-      <div id="office3dJoystickContainer" style="position:absolute;bottom:22px;left:18px;width:100px;height:100px;z-index:25;touch-action:none;user-select:none;">
+      <!-- VIRTUAL JOYSTICK FOR FREE-ROAM WALKING (OPTIONAL MODE) -->
+      <div id="office3dJoystickContainer" style="display:none;position:absolute;bottom:22px;left:18px;width:100px;height:100px;z-index:25;touch-action:none;user-select:none;">
         <div id="office3dJoystickBase" style="width:100%;height:100%;border-radius:50%;background:rgba(15,23,42,0.7);border:2px solid rgba(212,169,79,0.6);box-shadow:0 8px 24px rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;position:relative;backdrop-filter:blur(6px);">
           <div id="office3dJoystickKnob" style="width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#f59e0b,#d97706);border:2px solid #fff;box-shadow:0 4px 12px rgba(0,0,0,0.5);position:absolute;display:flex;align-items:center;justify-content:center;font-size:18px;pointer-events:none;transition:transform 0.05s ease-out;">
             🕹️
@@ -1631,14 +1650,14 @@
       </div>
     </div>
 
-    <!-- BOTTOM FAST ACTIONS DOCK -->
-    <div class="office3dBottomDock" style="display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 14px;background:linear-gradient(0deg,rgba(15,23,42,0.95),rgba(15,23,42,0.7));border-top:1px solid rgba(255,255,255,0.1);z-index:10;flex-wrap:wrap;">
-      <button class="iconBtn" onclick="Office3D.close(); const b = document.getElementById('btnShowBudget'); if(b) b.click();" style="font-size:12px;padding:6px 12px;background:rgba(16,185,129,0.2);color:#34d399;border-color:rgba(16,185,129,0.4);font-weight:700;">📂 Map APBD</button>
-      <button class="iconBtn" onclick="Office3D.close(); if(typeof openSecretaryBriefingModal==='function') openSecretaryBriefingModal();" style="font-size:12px;padding:6px 12px;background:rgba(212,169,79,0.2);color:#fde047;border-color:rgba(212,169,79,0.4);font-weight:700;">📞 Memo Sekretaris</button>
-      <button class="iconBtn" onclick="Office3D.close(); const l = document.getElementById('btnShowLife'); if(l) l.click();" style="font-size:12px;padding:6px 12px;background:rgba(236,72,153,0.2);color:#f472b6;border-color:rgba(236,72,153,0.4);font-weight:700;">💻 Karir & LHKPN</button>
-      <button class="iconBtn" onclick="Office3D.close(); if(typeof openMusrenbangDirect==='function') openMusrenbangDirect();" style="font-size:12px;padding:6px 12px;background:rgba(20,184,166,0.2);color:#5eead4;border-color:rgba(20,184,166,0.4);font-weight:700;">🗺️ Musrenbang</button>
-      <button class="iconBtn" onclick="Office3D.close(); if(typeof openCabinetDirect==='function') openCabinetDirect();" style="font-size:12px;padding:6px 12px;background:rgba(99,102,241,0.2);color:#a5b4fc;border-color:rgba(99,102,241,0.4);font-weight:700;">🗂️ Kabinet Kadis</button>
-      <button class="iconBtn" onclick="closeOffice3dModal()" style="font-size:12px;padding:6px 14px;background:rgba(239,68,68,0.2);color:#fca5a5;border-color:rgba(239,68,68,0.4);font-weight:800;" data-i18n="office_3d_btn_exit">← Kembali ke Balai Kota</button>
+    <!-- BOTTOM TAP-TO-FOCUS CAMERA & FAST ACTIONS DOCK -->
+    <div class="office3dBottomDock" style="display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 12px;background:linear-gradient(0deg,rgba(15,23,42,0.96),rgba(15,23,42,0.78));border-top:1px solid rgba(255,255,255,0.1);z-index:10;flex-wrap:wrap;">
+      <button class="iconBtn" onclick="Office3D.focusPreset && Office3D.focusPreset('desk')" style="font-size:11.5px;padding:6px 10px;background:rgba(212,169,79,0.2);color:#fde047;border-color:rgba(212,169,79,0.45);font-weight:700;">🪑 Meja</button>
+      <button class="iconBtn" onclick="Office3D.focusPreset && Office3D.focusPreset('window')" style="font-size:11.5px;padding:6px 10px;background:rgba(56,189,248,0.2);color:#7dd3fc;border-color:rgba(56,189,248,0.45);font-weight:700;">🌆 Kota</button>
+      <button class="iconBtn" onclick="Office3D.focusPreset && Office3D.focusPreset('map')" style="font-size:11.5px;padding:6px 10px;background:rgba(20,184,166,0.2);color:#5eead4;border-color:rgba(20,184,166,0.45);font-weight:700;">🗺️ Peta</button>
+      <button class="iconBtn" onclick="Office3D.focusPreset && Office3D.focusPreset('books')" style="font-size:11.5px;padding:6px 10px;background:rgba(168,85,247,0.2);color:#d8b4fe;border-color:rgba(168,85,247,0.45);font-weight:700;">🗂️ Perda</button>
+      <button class="iconBtn" id="btnToggle3dJoystick" onclick="const j=document.getElementById('office3dJoystickContainer'); if(j){ j.style.display = j.style.display==='none' ? 'block' : 'none'; }" style="font-size:11.5px;padding:6px 10px;background:rgba(255,255,255,0.08);color:#e2e8f0;border-color:rgba(255,255,255,0.2);font-weight:700;">🕹️ Joystick</button>
+      <button class="iconBtn" onclick="closeOffice3dModal()" style="font-size:11.5px;padding:6px 12px;background:rgba(239,68,68,0.22);color:#fca5a5;border-color:rgba(239,68,68,0.45);font-weight:800;" data-i18n="office_3d_btn_exit">← Kembali</button>
     </div>
 
   </div>

@@ -1187,6 +1187,7 @@ const Office3D = (function () {
       if (year === 1 || year === 2) setTimeOfDay('day');
       else if (year === 3 || year === 4) setTimeOfDay('sunset');
       else setTimeOfDay('night');
+      applyCityAtmosphere();
     }
 
     if (!animFrameId) {
@@ -1208,23 +1209,64 @@ const Office3D = (function () {
   }
 
   /**
+   * Smooth tap-to-focus camera presets so mobile players do not need to rely solely on joystick
+   */
+  function focusPreset(preset) {
+    const presets = {
+      desk:   { x: 0.0,  y: 1.65, z: 1.4,  yaw: 0.0,   pitch: -0.14, label: 'Meja Kerja Walikota' },
+      window: { x: 0.0,  y: 1.72, z: -1.6, yaw: 0.0,   pitch: -0.02, label: 'Panorama Kota Nusapura' },
+      map:    { x: 1.7,  y: 1.65, z: 0.2,  yaw: -1.45, pitch: -0.05, label: 'Peta Wilayah & Musrenbang' },
+      books:  { x: -1.7, y: 1.65, z: 0.2,  yaw: 1.45,  pitch: -0.06, label: 'Lemari Perda & Kabinet' }
+    };
+    const p = presets[preset] || presets.desk;
+    const startX = playerPos.x, startY = playerPos.y, startZ = playerPos.z;
+    const startYaw = targetRotation.yaw, startPitch = targetRotation.pitch;
+    const duration = 380;
+    const t0 = performance.now();
+
+    isSittingAtDesk = (preset === 'desk');
+    if (typeof AudioManager !== 'undefined') AudioManager.playSfx('sfx_stempel');
+
+    function step(now) {
+      const t = Math.min(1, (now - t0) / duration);
+      const ease = 1 - Math.pow(1 - t, 3);
+      playerPos.x = startX + (p.x - startX) * ease;
+      playerPos.y = startY + (p.y - startY) * ease;
+      playerPos.z = startZ + (p.z - startZ) * ease;
+      targetRotation.yaw = startYaw + (p.yaw - startYaw) * ease;
+      targetRotation.pitch = startPitch + (p.pitch - startPitch) * ease;
+      if (t < 1 && isOpen) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+
+    if (typeof showToast === 'function') {
+      showToast(`🎥 ${p.label}`);
+    }
+  }
+
+  /**
+   * Adjust window fog & mood tint based on live city pollution and citizen satisfaction
+   */
+  function applyCityAtmosphere() {
+    if (!scene || typeof state === 'undefined') return;
+    const poll = (state.stats && state.stats.poll != null) ? state.stats.poll : 50;
+    const sat = state.sat != null ? state.sat : 68;
+    if (scene.fog) {
+      // Higher pollution => denser haze; crisis satisfaction => slightly cooler moody fog
+      scene.fog.density = 0.015 + Math.min(0.055, (poll / 100) * 0.045);
+      if (sat < 40) {
+        scene.fog.color.setHex(0x3a262c);
+      } else if (poll > 70) {
+        scene.fog.color.setHex(0x52524c);
+      }
+    }
+  }
+
+  /**
    * Resets position back to seated in the mayor's executive chair
    */
   function sitAtDesk() {
-    playerPos.x = 0;
-    playerPos.y = 1.65;
-    playerPos.z = 1.4;
-    targetRotation.yaw = 0;
-    targetRotation.pitch = -0.1;
-    isSittingAtDesk = true;
-
-    if (typeof AudioManager !== 'undefined') {
-      AudioManager.playSfx('sfx_stempel');
-    }
-    if (typeof showToast === 'function') {
-      const isEn = typeof getGameLanguage === 'function' && getGameLanguage() === 'en';
-      showToast(isEn ? '🪑 Seated at Mayor\'s Executive Desk' : '🪑 Duduk kembali di Meja Kerja Walikota');
-    }
+    focusPreset('desk');
   }
 
   function syncStatusHeader() {
@@ -1240,13 +1282,13 @@ const Office3D = (function () {
       nameEl.textContent = state.mayorCandidate ? state.mayorCandidate.name : 'Walikota Nusapura';
     }
     if (termEl) {
-      termEl.textContent = isEn ? `Term Year ${state.year || 1} (Quarter ${state.quarter || 1})` : `Tahun ke-${state.year || 1} (Triwulan ${state.quarter || 1})`;
+      termEl.textContent = isEn ? `Term Year ${state.year || 1}` : `Tahun ke-${state.year || 1}`;
     }
     if (apbdEl) {
-      apbdEl.textContent = typeof formatIDR === 'function' ? formatIDR(state.apbd || 0) : `Rp ${(state.apbd || 0).toLocaleString()} M`;
+      apbdEl.textContent = `Rp ${(state.apbd || 0).toFixed(1)} T`;
     }
     if (satEl) {
-      satEl.textContent = `${state.approval || 68}%`;
+      satEl.textContent = `${state.sat != null ? state.sat : 68}%`;
     }
   }
 
@@ -1255,6 +1297,8 @@ const Office3D = (function () {
     open,
     close,
     sitAtDesk,
+    focusPreset,
+    applyCityAtmosphere,
     setTimeOfDay,
     isOpen: () => isOpen
   };
