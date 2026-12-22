@@ -12007,35 +12007,70 @@ function runDistrictAction(distKey, action) {
  * 1) Cliffhanger Pending Reaction Tracker   2) 3 Short Annual Missions
  * 3) Character Memory & Dynamic Quotes      4) City 3D Physical Growth Sync
  * ========================================================================================== */
+function getLeadershipStyleBadge(isEn) {
+  const s = (typeof state !== 'undefined' && state.stats) ? state.stats : {};
+  if ((state.risk || 0) <= 18 && (state.sat || 0) >= 70) return isEn ? '🛡️ Clean Statesman' : '🛡️ Penjaga Integritas';
+  if ((s.env || 0) >= 62 && (s.poll || 50) <= 45) return isEn ? '🌿 Green Mayor' : '🌿 Walikota Hijau';
+  if ((state.cityProjectsCount || 0) >= 3 || (s.infra || 0) >= 64) return isEn ? '🏗️ Infra Builder' : '🏗️ Bapak Infrastruktur';
+  if ((state.sat || 0) >= 76) return isEn ? '🤝 People’s Mayor' : '🤝 Pemimpin Rakyat';
+  return isEn ? '⚖️ Balanced Technocrat' : '⚖️ Teknokrat Seimbang';
+}
+
+function getSidakLeft() {
+  const yr = (typeof state !== 'undefined' && state.year) ? state.year : 1;
+  if (!state.sidakUsedYear || state.sidakUsedYear !== yr) {
+    state.sidakUsedYear = yr;
+    state.sidakUsedCount = 0;
+  }
+  return Math.max(0, 3 - (state.sidakUsedCount || 0));
+}
+
+function getLifeMomentsLeft() {
+  const yr = (typeof state !== 'undefined' && state.year) ? state.year : 1;
+  if (!state.lifeMomentYear || state.lifeMomentYear !== yr) {
+    state.lifeMomentYear = yr;
+    state.lifeMomentCount = 0;
+  }
+  return Math.max(0, 3 - (state.lifeMomentCount || 0));
+}
+
+function getDistrictElectionBonus() {
+  if (typeof state === 'undefined' || !state.districtBonus) return 0;
+  const vals = Object.values(state.districtBonus);
+  if (vals.length === 0) return 0;
+  const sum = vals.reduce((a, b) => a + (b || 0), 0);
+  return Math.min(6.0, Math.round((sum / 15) * 10) / 10);
+}
+
 function ensureAnnualMissions() {
   const yr = (typeof state !== 'undefined' && state.year) ? state.year : 1;
   if (!state.annualMissions || state.annualMissionsYear !== yr) {
     state.annualMissionsYear = yr;
-    state.annualMissions = [
+    const pool = [
       { id: 'm_sat', label: `Kepuasan Warga ≥ ${Math.min(88, 70 + yr * 2)}%`, labelEn: `Approval ≥ ${Math.min(88, 70 + yr * 2)}%`, target: Math.min(88, 70 + yr * 2), type: 'sat', done: false, rewardText: '+0.1 T PAD' },
       { id: 'm_proj', label: `Resmikan ${yr + 1} Proyek/Infra`, labelEn: `Complete ${yr + 1} Projects`, target: yr + 1, type: 'projects', done: false, rewardText: '+2% Kepuasan' },
-      { id: 'm_risk', label: 'Jaga Risiko Korupsi ≤ 25', labelEn: 'Keep Corruption Risk ≤ 25', target: 25, type: 'risk_low', done: false, rewardText: '+0.1 T PAD' }
+      { id: 'm_risk', label: 'Risiko Korupsi ≤ 25', labelEn: 'Corruption Risk ≤ 25', target: 25, type: 'risk_low', done: false, rewardText: '+0.1 T PAD' },
+      { id: 'm_traffic', label: 'Tekan Kemacetan ≤ 58', labelEn: 'Traffic Congestion ≤ 58', target: 58, type: 'traffic_low', done: false, rewardText: '+2% Kepuasan' },
+      { id: 'm_env', label: 'Lingkungan Bukit Asri ≥ 55', labelEn: 'Green Environment ≥ 55', target: 55, type: 'env_high', done: false, rewardText: '+0.1 T PAD' },
+      { id: 'm_flood', label: 'Risiko Banjir Bahari ≤ 45', labelEn: 'Flood Risk ≤ 45', target: 45, type: 'flood_low', done: false, rewardText: '+2% Kepuasan' },
+      { id: 'm_pad', label: `Naikkan PAD ≥ ${(1.2 + yr * 0.15).toFixed(1)} T`, labelEn: `Local Revenue ≥ ${(1.2 + yr * 0.15).toFixed(1)} T`, target: Number((1.2 + yr * 0.15).toFixed(1)), type: 'pad_high', done: false, rewardText: '+2% Kepuasan' }
     ];
+    const startIdx = (yr - 1) % 3;
+    state.annualMissions = [pool[startIdx], pool[(startIdx + 2) % pool.length], pool[(startIdx + 4) % pool.length]];
   }
   return state.annualMissions;
 }
 
 function getMissionProgress(m) {
   if (!m) return { cur: 0, pct: 0, met: false };
-  if (m.type === 'sat') {
-    const cur = Math.round(state.sat || 0);
-    return { cur, pct: Math.min(100, Math.round((cur / m.target) * 100)), met: cur >= m.target };
-  }
-  if (m.type === 'projects') {
-    const cur = state.cityProjectsCount || 0;
-    return { cur, pct: Math.min(100, Math.round((cur / m.target) * 100)), met: cur >= m.target };
-  }
-  if (m.type === 'risk_low') {
-    const cur = Math.round(state.risk || 0);
-    const met = cur <= m.target;
-    const pct = met ? 100 : Math.max(15, Math.round(100 - ((cur - m.target) * 2)));
-    return { cur, pct, met };
-  }
+  const s = state.stats || {};
+  if (m.type === 'sat') { const cur = Math.round(state.sat || 0); return { cur, pct: Math.min(100, Math.round((cur / m.target) * 100)), met: cur >= m.target }; }
+  if (m.type === 'projects') { const cur = state.cityProjectsCount || 0; return { cur, pct: Math.min(100, Math.round((cur / m.target) * 100)), met: cur >= m.target }; }
+  if (m.type === 'risk_low') { const cur = Math.round(state.risk || 0); const met = cur <= m.target; return { cur, pct: met ? 100 : Math.max(15, Math.round(100 - ((cur - m.target) * 2))), met }; }
+  if (m.type === 'traffic_low') { const cur = Math.round(s.traffic || 65); const met = cur <= m.target; return { cur, pct: met ? 100 : Math.max(15, Math.round(100 - ((cur - m.target) * 2.5))), met }; }
+  if (m.type === 'env_high') { const cur = Math.round(s.env || 45); return { cur, pct: Math.min(100, Math.round((cur / m.target) * 100)), met: cur >= m.target }; }
+  if (m.type === 'flood_low') { const cur = Math.round(s.flood || 50); const met = cur <= m.target; return { cur, pct: met ? 100 : Math.max(15, Math.round(100 - ((cur - m.target) * 2.5))), met }; }
+  if (m.type === 'pad_high') { const cur = Number((state.pad || 1.2).toFixed(1)); return { cur, pct: Math.min(100, Math.round((cur / m.target) * 100)), met: cur >= m.target }; }
   return { cur: 0, pct: 0, met: false };
 }
 
@@ -12046,7 +12081,7 @@ function evaluateAnnualMissions() {
     const p = getMissionProgress(m);
     if (p.met) {
       m.done = true;
-      if (m.type === 'sat' || m.type === 'risk_low') {
+      if (m.type === 'sat' || m.type === 'risk_low' || m.type === 'env_high') {
         state.pad = Math.round(((state.pad || 1.2) + 0.1) * 10) / 10;
       } else {
         state.sat = Math.min(100, (state.sat || 68) + 2);
@@ -12061,6 +12096,7 @@ function buildAnnualMissionsStripHtml(isEn) {
   const list = ensureAnnualMissions();
   const yr = (state && state.year) || 1;
   const doneCount = list.filter(m => m.done).length;
+  const styleBadge = getLeadershipStyleBadge(isEn);
   const itemsHtml = list.map(m => {
     const p = getMissionProgress(m);
     const title = isEn ? m.labelEn : m.label;
@@ -12079,7 +12115,10 @@ function buildAnnualMissionsStripHtml(isEn) {
     <div class="annualMissionStrip">
       <div class="annualMissionHead">
         <span>🎯 ${isEn ? `YEAR ${yr} MISSIONS` : `MISI PENDEK TAHUN KE-${yr}`}</span>
-        <span class="missionCountBadge">${doneCount}/${list.length}</span>
+        <span style="display:inline-flex;align-items:center;gap:6px;">
+          <span style="font-size:10px;color:#fde68a;">${styleBadge}</span>
+          <span class="missionCountBadge">${doneCount}/${list.length}</span>
+        </span>
       </div>
       <div class="annualMissionGrid">${itemsHtml}</div>
     </div>
@@ -12206,37 +12245,50 @@ window.selectCityDistrict = selectCityDistrict;
 window.runDistrictAction = runDistrictAction;
 function runQuickLifeMoment(kind) {
   if (!state.life) return;
+  const left = typeof getLifeMomentsLeft === 'function' ? getLifeMomentsLeft() : 3;
+  if (left <= 0) {
+    if (typeof showToast === 'function') showToast('⏳ Waktu luang pribadi tahun ini sudah terpakai (maks. 3×/tahun).');
+    return;
+  }
   const l = state.life;
   if (!l.journal) l.journal = [];
   const yr = state.year || 1;
   if (kind === 'coffee') {
+    state.lifeMomentCount = (state.lifeMomentCount || 0) + 1;
     l.stress = Math.max(0, (l.stress || 20) - 8);
     l.familyRel = Math.min(100, (l.familyRel || 80) + 6);
     l.journal.unshift({ year: yr, text: '☕ Menyempatkan ngopi pagi & ngobrol santai bersama pasangan sebelum berangkat ke Balaikota.', text_en: '☕ Shared morning coffee and a warm chat with your spouse before heading to City Hall.' });
     if (typeof AudioManager !== 'undefined') AudioManager.playSfx('sfx_tepuk_tangan');
-    if (typeof showToast === 'function') showToast('☕ Suasana rumah terasa hangat! (-8 Stres, +6 Keluarga)');
+    if (typeof showToast === 'function') showToast(`☕ Suasana rumah terasa hangat! (Sisa ${Math.max(0, 3 - state.lifeMomentCount)}/3 tahun ini)`);
   } else if (kind === 'jog') {
+    state.lifeMomentCount = (state.lifeMomentCount || 0) + 1;
     l.health = Math.min(100, (l.health || 80) + 8);
     l.stress = Math.max(0, (l.stress || 20) - 10);
     l.journal.unshift({ year: yr, text: '🏃 Olahraga pagi mengelilingi taman kota dan menyapa warga yang sedang jogging.', text_en: '🏃 Morning jog around the city park, greeting citizens along the way.' });
     if (typeof AudioManager !== 'undefined') AudioManager.playSfx('sfx_mulai');
-    if (typeof showToast === 'function') showToast('🏃 Tubuh kembali segar & siap rapat! (+8 Sehat, -10 Stres)');
+    if (typeof showToast === 'function') showToast(`🏃 Tubuh kembali segar! (Sisa ${Math.max(0, 3 - state.lifeMomentCount)}/3 tahun ini)`);
   } else if (kind === 'dinner') {
     if ((l.wealth || 0) < 0.02) {
       if (typeof showToast === 'function') showToast('⚠️ Dana pribadi tidak cukup!');
       return;
     }
+    state.lifeMomentCount = (state.lifeMomentCount || 0) + 1;
     l.wealth = Math.max(0, Math.round((l.wealth - 0.02) * 100) / 100);
     l.familyRel = Math.min(100, (l.familyRel || 80) + 12);
     l.stress = Math.max(0, (l.stress || 20) - 12);
     l.reputation = Math.min(100, (l.reputation || 75) + 4);
     l.journal.unshift({ year: yr, text: '🍽️ Makan malam hangat bersama keluarga besar. Anak-anak tampak sangat gembira.', text_en: '🍽️ Warm dinner with the family. Everyone felt much closer tonight.' });
     if (typeof AudioManager !== 'undefined') AudioManager.playSfx('sfx_tepuk_tangan');
-    if (typeof showToast === 'function') showToast('🍽️ Makan malam keluarga berkesan! (+12 Keluarga, -12 Stres, +4 Reputasi)');
+    if (typeof showToast === 'function') showToast(`🍽️ Makan malam keluarga berkesan! (Sisa ${Math.max(0, 3 - state.lifeMomentCount)}/3 tahun ini)`);
   }
   l.journal = l.journal.slice(0, 18);
   renderLifeModal();
 }
+
+window.getLeadershipStyleBadge = getLeadershipStyleBadge;
+window.getSidakLeft = getSidakLeft;
+window.getLifeMomentsLeft = getLifeMomentsLeft;
+window.getDistrictElectionBonus = getDistrictElectionBonus;
 
 function runQuickCampaignAction(kind) {
   if (!state || !state.camp) return;
