@@ -12204,6 +12204,41 @@ window.openCityMapModal = openCityMapModal;
 window.closeCityMapModal = closeCityMapModal;
 window.selectCityDistrict = selectCityDistrict;
 window.runDistrictAction = runDistrictAction;
+function runQuickLifeMoment(kind) {
+  if (!state.life) return;
+  const l = state.life;
+  if (!l.journal) l.journal = [];
+  const yr = state.year || 1;
+  if (kind === 'coffee') {
+    l.stress = Math.max(0, (l.stress || 20) - 8);
+    l.familyRel = Math.min(100, (l.familyRel || 80) + 6);
+    l.journal.unshift({ year: yr, text: '☕ Menyempatkan ngopi pagi & ngobrol santai bersama pasangan sebelum berangkat ke Balaikota.', text_en: '☕ Shared morning coffee and a warm chat with your spouse before heading to City Hall.' });
+    if (typeof AudioManager !== 'undefined') AudioManager.playSfx('sfx_tepuk_tangan');
+    if (typeof showToast === 'function') showToast('☕ Suasana rumah terasa hangat! (-8 Stres, +6 Keluarga)');
+  } else if (kind === 'jog') {
+    l.health = Math.min(100, (l.health || 80) + 8);
+    l.stress = Math.max(0, (l.stress || 20) - 10);
+    l.journal.unshift({ year: yr, text: '🏃 Olahraga pagi mengelilingi taman kota dan menyapa warga yang sedang jogging.', text_en: '🏃 Morning jog around the city park, greeting citizens along the way.' });
+    if (typeof AudioManager !== 'undefined') AudioManager.playSfx('sfx_mulai');
+    if (typeof showToast === 'function') showToast('🏃 Tubuh kembali segar & siap rapat! (+8 Sehat, -10 Stres)');
+  } else if (kind === 'dinner') {
+    if ((l.wealth || 0) < 0.02) {
+      if (typeof showToast === 'function') showToast('⚠️ Dana pribadi tidak cukup!');
+      return;
+    }
+    l.wealth = Math.max(0, Math.round((l.wealth - 0.02) * 100) / 100);
+    l.familyRel = Math.min(100, (l.familyRel || 80) + 12);
+    l.stress = Math.max(0, (l.stress || 20) - 12);
+    l.reputation = Math.min(100, (l.reputation || 75) + 4);
+    l.journal.unshift({ year: yr, text: '🍽️ Makan malam hangat bersama keluarga besar. Anak-anak tampak sangat gembira.', text_en: '🍽️ Warm dinner with the family. Everyone felt much closer tonight.' });
+    if (typeof AudioManager !== 'undefined') AudioManager.playSfx('sfx_tepuk_tangan');
+    if (typeof showToast === 'function') showToast('🍽️ Makan malam keluarga berkesan! (+12 Keluarga, -12 Stres, +4 Reputasi)');
+  }
+  l.journal = l.journal.slice(0, 18);
+  renderLifeModal();
+}
+
+window.runQuickLifeMoment = runQuickLifeMoment;
 window.buildAnnualMissionsStripHtml = buildAnnualMissionsStripHtml;
 window.buildCliffhangerStripHtml = buildCliffhangerStripHtml;
 window.buildCharacterMemoryQuote = buildCharacterMemoryQuote;

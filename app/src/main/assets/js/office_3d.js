@@ -156,44 +156,218 @@ const Office3D = (function () {
     scene.add(backFill);
   }
 
+  function createParquetFloorTexture() {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 512;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#361b0e';
+    ctx.fillRect(0, 0, 512, 512);
+    const pw = 64, ph = 32;
+    for (let y = 0; y < 512; y += ph) {
+      const offset = ((y / ph) % 2) * (pw / 2);
+      for (let x = -pw; x < 512 + pw; x += pw) {
+        const shade = 0.85 + Math.abs(Math.sin((x * 13 + y * 29) * 0.017)) * 0.32;
+        const r = Math.min(255, Math.round(78 * shade));
+        const g = Math.min(255, Math.round(42 * shade));
+        const b = Math.min(255, Math.round(23 * shade));
+        ctx.fillStyle = `rgb(${r},${g},${b})`;
+        ctx.fillRect(x + offset + 1, y + 1, pw - 2, ph - 2);
+        // Subtle wood grain lines
+        ctx.fillStyle = 'rgba(255,210,160,0.06)';
+        for (let gy = 4; gy < ph - 2; gy += 6) {
+          ctx.fillRect(x + offset + 2, y + gy, pw - 4, 1);
+        }
+        ctx.strokeStyle = 'rgba(20,8,2,0.55)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(x + offset + 0.5, y + 0.5, pw - 1, ph - 1);
+      }
+    }
+    const THREE = getThree();
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(3, 3);
+    return tex;
+  }
+
+  function createWainscotWallTexture() {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 512;
+    const ctx = c.getContext('2d');
+    const bg = ctx.createLinearGradient(0, 0, 0, 512);
+    bg.addColorStop(0, '#122038');
+    bg.addColorStop(0.62, '#1b2e4d');
+    bg.addColorStop(1, '#261a14');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 512, 512);
+
+    // Subtle fabric/plaster vertical sheen
+    ctx.fillStyle = 'rgba(255,255,255,0.025)';
+    for (let x = 0; x < 512; x += 6) {
+      ctx.fillRect(x, 0, 2, 340);
+    }
+
+    // Upper classic framed panels
+    for (let px = 28; px < 500; px += 160) {
+      ctx.strokeStyle = 'rgba(212,175,55,0.32)';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(px, 44, 130, 250);
+      ctx.strokeStyle = 'rgba(255,255,255,0.07)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(px + 8, 52, 114, 234);
+    }
+
+    // Chair rail gold trim
+    ctx.fillStyle = '#c9a24a';
+    ctx.fillRect(0, 326, 512, 8);
+    ctx.fillStyle = '#4a2915';
+    ctx.fillRect(0, 334, 512, 14);
+
+    // Lower dark mahogany wainscot panels
+    for (let lx = 20; lx < 500; lx += 124) {
+      ctx.fillStyle = '#311a0e';
+      ctx.fillRect(lx, 362, 102, 122);
+      ctx.strokeStyle = 'rgba(212,175,55,0.22)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(lx + 4, 366, 94, 114);
+    }
+    const THREE = getThree();
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    tex.repeat.set(2, 1);
+    return tex;
+  }
+
+  function createRoyalRugTexture() {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 512;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#172554';
+    ctx.fillRect(0, 0, 512, 512);
+    // Double gold border
+    ctx.strokeStyle = '#d4af37';
+    ctx.lineWidth = 18;
+    ctx.strokeRect(20, 20, 472, 472);
+    ctx.strokeStyle = '#991b1b';
+    ctx.lineWidth = 14;
+    ctx.strokeRect(42, 42, 428, 428);
+    ctx.strokeStyle = '#fde68a';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(58, 58, 396, 396);
+    // Subtle diamond weave pattern
+    ctx.strokeStyle = 'rgba(253,230,138,0.12)';
+    ctx.lineWidth = 2;
+    for (let i = 80; i < 440; i += 48) {
+      for (let j = 80; j < 440; j += 48) {
+        ctx.beginPath();
+        ctx.moveTo(i, j - 16);
+        ctx.lineTo(i + 16, j);
+        ctx.lineTo(i, j + 16);
+        ctx.lineTo(i - 16, j);
+        ctx.closePath();
+        ctx.stroke();
+      }
+    }
+    // Center medallion
+    ctx.beginPath();
+    ctx.arc(256, 256, 78, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(153,27,27,0.45)';
+    ctx.fill();
+    ctx.strokeStyle = '#d4af37';
+    ctx.lineWidth = 5;
+    ctx.stroke();
+    const THREE = getThree();
+    const tex = new THREE.CanvasTexture(c);
+    return tex;
+  }
+
+  function createWoodGrainTexture() {
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 256;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#4f2712';
+    ctx.fillRect(0, 0, 256, 256);
+    for (let y = 0; y < 256; y += 3) {
+      const alpha = 0.04 + Math.abs(Math.sin(y * 0.11)) * 0.12;
+      ctx.fillStyle = y % 6 === 0 ? `rgba(255,205,150,${alpha})` : `rgba(24,8,2,${alpha})`;
+      ctx.fillRect(0, y, 256, 2);
+    }
+    const THREE = getThree();
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    return tex;
+  }
+
+  let dustParticles = null;
+
   function buildRoomArchitecture() {
     const THREE = getThree();
 
+    const floorTex = createParquetFloorTexture();
+    const wallTex = createWainscotWallTexture();
+    const rugTex = createRoyalRugTexture();
+    const woodTex = createWoodGrainTexture();
+
     const floorMat = new THREE.MeshStandardMaterial({
-      color: 0x3d2114, // Dark mahogany parquet
-      roughness: 0.35,
-      metalness: 0.1
+      map: floorTex,
+      roughness: 0.34,
+      metalness: 0.12
     });
 
     const wallMat = new THREE.MeshStandardMaterial({
-      color: 0x18243b, // Royal navy executive wainscoting
-      roughness: 0.8,
-      metalness: 0.05
+      map: wallTex,
+      roughness: 0.68,
+      metalness: 0.08
     });
 
     const ceilingMat = new THREE.MeshStandardMaterial({
-      color: 0x0f172a,
-      roughness: 0.9
+      color: 0x0f192c,
+      roughness: 0.88
     });
 
     const goldTrimMat = new THREE.MeshStandardMaterial({
       color: 0xd4af37,
-      roughness: 0.3,
-      metalness: 0.85
+      roughness: 0.26,
+      metalness: 0.88
     });
 
-    // Floor
+    // Parquet Floor
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(8, 8.5), floorMat);
     floor.rotation.x = -Math.PI / 2;
     floor.position.y = 0;
     floor.receiveShadow = true;
     scene.add(floor);
 
-    // Ceiling
+    // Royal Executive Woven Carpet Rug
+    const rug = new THREE.Mesh(
+      new THREE.PlaneGeometry(4.2, 3.6),
+      new THREE.MeshStandardMaterial({ map: rugTex, roughness: 0.85, metalness: 0.04 })
+    );
+    rug.rotation.x = -Math.PI / 2;
+    rug.position.set(0, 0.008, -0.3);
+    rug.receiveShadow = true;
+    scene.add(rug);
+
+    // Ceiling + Warm Recessed Downlights
     const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(8, 8.5), ceilingMat);
     ceiling.rotation.x = Math.PI / 2;
     ceiling.position.y = 3.6;
     scene.add(ceiling);
+
+    [[-1.8, -1.2], [1.8, -1.2], [-1.8, 1.4], [1.8, 1.4]].forEach(([lx, lz]) => {
+      const fixture = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.14, 0.16, 0.04, 16),
+        new THREE.MeshBasicMaterial({ color: 0xfef3c7 })
+      );
+      fixture.position.set(lx, 3.57, lz);
+      scene.add(fixture);
+    });
 
     // Back Wall (Behind desk with window opening)
     const wallBackL = new THREE.Mesh(new THREE.BoxGeometry(2.3, 3.6, 0.2), wallMat);
@@ -221,6 +395,60 @@ const Office3D = (function () {
     trimTop.position.set(0, 3.4, -3.9);
     scene.add(trimTop);
 
+    // Warm Brass Wall Sconces flanking the window
+    [-2.15, 2.15].forEach(sx => {
+      const sconceBase = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.26, 0.06), goldTrimMat);
+      sconceBase.position.set(sx, 2.35, -3.87);
+      scene.add(sconceBase);
+      const sconceGlobe = new THREE.Mesh(
+        new THREE.SphereGeometry(0.08, 12, 12),
+        new THREE.MeshBasicMaterial({ color: 0xfde68a })
+      );
+      sconceGlobe.position.set(sx, 2.48, -3.8);
+      scene.add(sconceGlobe);
+      const sconceLight = new THREE.PointLight(0xffd27f, 0.35, 3.5);
+      sconceLight.position.set(sx, 2.45, -3.55);
+      scene.add(sconceLight);
+    });
+
+    // Potted Indoor Executive Plants (life & warmth inside the office!)
+    const potMat = new THREE.MeshStandardMaterial({ color: 0x7c2d12, roughness: 0.7 });
+    const leafDarkMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.65 });
+    const leafLightMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.6 });
+    [[-2.85, -3.2], [2.85, -3.2]].forEach(([px, pz]) => {
+      const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.17, 0.42, 12), potMat);
+      pot.position.set(px, 0.21, pz);
+      pot.castShadow = true;
+      scene.add(pot);
+      for (let l = 0; l < 6; l++) {
+        const ang = (l / 6) * Math.PI * 2;
+        const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.65, 5), l % 2 === 0 ? leafDarkMat : leafLightMat);
+        leaf.position.set(px + Math.cos(ang) * 0.12, 0.68 + (l % 2) * 0.14, pz + Math.sin(ang) * 0.12);
+        leaf.rotation.z = Math.cos(ang) * -0.45;
+        leaf.rotation.x = Math.sin(ang) * 0.45;
+        scene.add(leaf);
+      }
+    });
+
+    // Drifting golden dust motes in the sunlight beam (subtle breathing life)
+    const dustCount = 42;
+    const dustGeo = new THREE.BufferGeometry();
+    const dustPositions = new Float32Array(dustCount * 3);
+    for (let i = 0; i < dustCount; i++) {
+      dustPositions[i * 3] = (Math.random() - 0.5) * 5.2;
+      dustPositions[i * 3 + 1] = 0.6 + Math.random() * 2.4;
+      dustPositions[i * 3 + 2] = -3.4 + Math.random() * 4.8;
+    }
+    dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPositions, 3));
+    const dustMat = new THREE.PointsMaterial({
+      color: 0xfef3c7,
+      size: 0.035,
+      transparent: true,
+      opacity: 0.48
+    });
+    dustParticles = new THREE.Points(dustGeo, dustMat);
+    scene.add(dustParticles);
+
     // Side & Front Entrance Walls
     const wallLeft = new THREE.Mesh(new THREE.BoxGeometry(0.2, 3.6, 8.5), wallMat);
     wallLeft.position.set(-4, 1.8, 0);
@@ -238,8 +466,8 @@ const Office3D = (function () {
     wallFront.receiveShadow = true;
     scene.add(wallFront);
 
-    // Double Mahogany Doors at the back
-    const doorMat = new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.3, metalness: 0.1 });
+    // Double Mahogany Doors at the back with real wood grain texture
+    const doorMat = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.3, metalness: 0.12 });
     const doorL = new THREE.Mesh(new THREE.BoxGeometry(0.9, 2.4, 0.05), doorMat);
     doorL.position.set(-0.48, 1.2, 4.08);
     scene.add(doorL);
@@ -495,9 +723,9 @@ const Office3D = (function () {
     const deskGroup = new THREE.Group();
 
     const deskMat = new THREE.MeshStandardMaterial({
-      color: 0x4a2511, // Rich cherry mahogany
-      roughness: 0.25,
-      metalness: 0.1
+      map: createWoodGrainTexture(),
+      roughness: 0.24,
+      metalness: 0.14
     });
 
     const goldAccentMat = new THREE.MeshStandardMaterial({
@@ -1328,6 +1556,12 @@ const Office3D = (function () {
     if (cityPlaneMesh) {
       cityPlaneMesh.position.x += delta * 0.85;
       if (cityPlaneMesh.position.x > 10) cityPlaneMesh.position.x = -10;
+    }
+
+    // Subtle floating sunlight dust motes inside the office
+    if (dustParticles) {
+      dustParticles.rotation.y += delta * 0.015;
+      dustParticles.position.y = Math.sin(time * 0.45) * 0.06;
     }
 
     // Halos pulse on important interactive desk items & district beacons
