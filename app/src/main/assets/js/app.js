@@ -12238,6 +12238,32 @@ function runQuickLifeMoment(kind) {
   renderLifeModal();
 }
 
+function runQuickCampaignAction(kind) {
+  if (!state || !state.camp) return;
+  const camp = state.camp;
+  if (camp.lastTacticDay === camp.day) return;
+  if (kind === 'blusukan') {
+    camp.elek = Math.min(92, Math.round((camp.elek + 1.8) * 10) / 10);
+    camp.oppElek = Math.max(8, Math.round((camp.oppElek - 0.6) * 10) / 10);
+    camp.lastTacticDay = camp.day;
+    if (typeof AudioManager !== 'undefined') AudioManager.playSfx('sfx_tepuk_tangan');
+    if (typeof showToast === 'function') showToast('🔥 Blusukan pasar disambut hangat! (+1.8% Elektabilitas)');
+  } else if (kind === 'ads') {
+    if ((camp.funds || 0) < 0.5) {
+      if (typeof showToast === 'function') showToast('⚠️ Dana kampanye tidak cukup (butuh Rp 0.5 M)!');
+      return;
+    }
+    camp.funds = Math.round((camp.funds - 0.5) * 10) / 10;
+    camp.elek = Math.min(92, Math.round((camp.elek + 3.5) * 10) / 10);
+    camp.oppElek = Math.max(8, Math.round((camp.oppElek - 1.0) * 10) / 10);
+    camp.lastTacticDay = camp.day;
+    if (typeof AudioManager !== 'undefined') AudioManager.playSfx('sfx_kas');
+    if (typeof showToast === 'function') showToast('📺 Iklan TV & medsos viral! (+3.5% Elektabilitas, -Rp 0.5 M)');
+  }
+  renderCampaignScreen();
+}
+
+window.runQuickCampaignAction = runQuickCampaignAction;
 window.runQuickLifeMoment = runQuickLifeMoment;
 window.buildAnnualMissionsStripHtml = buildAnnualMissionsStripHtml;
 window.buildCliffhangerStripHtml = buildCliffhangerStripHtml;
