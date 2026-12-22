@@ -472,7 +472,7 @@
     <button class="iconBtn" id="btnShowBudget" style="background:rgba(16,185,129,0.15);color:#34d399;border-color:#10b981;font-weight:800;" data-i18n="btn_budget">💰 APBD</button>
     <button class="iconBtn" id="btnQuickCabinet" onclick="openCabinetDirect()" style="background:rgba(99,102,241,0.2);color:#a5b4fc;border-color:rgba(99,102,241,0.5);font-weight:800;" title="Evaluasi & Mutasi Kepala Dinas"><span id="quickCabinetBadge" style="display:none;color:#ef4444;margin-right:2px;">⚠️</span>🗂️ <span data-i18n="dock_cabinet">Kabinet Kadis</span></button>
     <button class="iconBtn" id="btnShowLife" style="background:linear-gradient(135deg,rgba(236,72,153,0.2),rgba(139,92,246,0.2));color:#f472b6;border-color:#ec4899;font-weight:800;" data-i18n="btn_life">👤 Karir & Pribadi</button>
-    <button class="iconBtn" id="btnOpenOffice3d" onclick="openOffice3dModal()" style="background:linear-gradient(135deg,rgba(168,85,247,0.25),rgba(59,130,246,0.25));color:#d8b4fe;border-color:rgba(168,85,247,0.6);font-weight:800;box-shadow:0 3px 12px rgba(168,85,247,0.3);" title="Masuk ke Ruang Kerja Walikota 3D" data-i18n="btn_office_3d">🏛️ <span data-i18n="btn_office_3d">Ruang Kerja 3D</span></button>
+    <button class="iconBtn" id="btnOpenOffice3d" onclick="openOffice3dModal()" style="background:linear-gradient(135deg,rgba(168,85,247,0.25),rgba(59,130,246,0.25));color:#d8b4fe;border-color:rgba(168,85,247,0.6);font-weight:800;box-shadow:0 3px 12px rgba(168,85,247,0.3);" title="Buka Peta Kota 3D Interaktif" data-i18n="btn_office_3d">🌆 Peta Kota 3D</button>
     <button class="dockExpandBtn" id="btnToggleExtraTools" onclick="toggleExtraDockTools()" data-i18n="btn_toggle_extra_tools">🛠️ Menu Lainnya ▾</button>
     <button class="iconBtn" id="btnUndoHud" onclick="undoLastChoice()" style="display:none;background:rgba(234,179,8,0.22);color:#facc15;border-color:#eab308;font-weight:800;" data-i18n="btn_undo">↺ Batalkan</button>
     <button class="iconBtn" id="btnAudioToggle" onclick="AudioManager.toggleMute()" style="background:rgba(59,130,246,0.18);color:#93c5fd;border-color:rgba(59,130,246,0.4);font-weight:700;" title="Toggle Suara">🔊</button>
@@ -1666,68 +1666,111 @@
 
     <div class="cityMapGrid">
       <div class="cityMapStage">
-        <!-- Clean original SVG vector map modeled after the 5-kecamatan geography (zero poster text) -->
         <svg viewBox="0 0 600 620" class="cityMapImg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Peta Vektor Kota Nusapura">
           <defs>
             <linearGradient id="seaGrad" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#0369a1"/>
+              <stop offset="0%" stop-color="#0284c7"/>
+              <stop offset="55%" stop-color="#0369a1"/>
               <stop offset="100%" stop-color="#082f49"/>
             </linearGradient>
+            <pattern id="gridPattern" width="18" height="18" patternUnits="userSpaceOnUse">
+              <path d="M 18 0 L 0 0 0 18" fill="none" stroke="rgba(255,255,255,0.13)" stroke-width="0.9"/>
+            </pattern>
+            <pattern id="gridDense" width="12" height="12" patternUnits="userSpaceOnUse">
+              <path d="M 12 0 L 0 0 0 12" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="0.8"/>
+            </pattern>
+            <pattern id="hillPattern" width="24" height="24" patternUnits="userSpaceOnUse">
+              <circle cx="8" cy="8" r="3" fill="rgba(134,239,172,0.2)"/>
+              <circle cx="19" cy="18" r="2.5" fill="rgba(134,239,172,0.18)"/>
+            </pattern>
           </defs>
           <rect width="600" height="620" fill="url(#seaGrad)"/>
-          <!-- Mainland silhouette -->
-          <!-- 5. Bukit Asri (North Green) -->
-          <path d="M170,38 Q300,15 445,45 Q495,115 430,175 Q360,190 250,180 Q165,155 170,38 Z" fill="#166534" stroke="#22c55e" stroke-width="3"/>
-          <!-- 1. Nusajaya (West Teal) -->
-          <path d="M62,155 Q150,115 215,175 Q225,280 205,365 Q125,380 58,345 Q28,255 62,155 Z" fill="#115e59" stroke="#14b8a6" stroke-width="3"/>
-          <!-- 2. Sentral (Center Crimson) -->
-          <path d="M210,175 Q315,165 362,215 Q372,300 345,375 Q260,388 202,355 Q205,260 210,175 Z" fill="#7f1d1d" stroke="#ef4444" stroke-width="3"/>
-          <!-- 3. Cakrawala (East Amber + SE Airport) -->
-          <path d="M368,185 Q475,155 548,225 Q575,320 538,448 Q455,470 390,415 Q358,305 368,185 Z" fill="#92400e" stroke="#f59e0b" stroke-width="3"/>
-          <!-- Airport Runway strip -->
-          <rect x="425" y="388" width="95" height="22" rx="4" transform="rotate(-12 472 399)" fill="#334155" stroke="#e2e8f0" stroke-width="1.5"/>
-          <line x1="435" y1="399" x2="510" y2="399" transform="rotate(-12 472 399)" stroke="#f8fafc" stroke-width="2" stroke-dasharray="8 6"/>
-          <!-- 4. Bahari (South Purple + Seaport Pier) -->
-          <path d="M135,365 Q255,355 348,382 Q365,455 315,505 Q215,520 140,475 Q115,425 135,365 Z" fill="#4c1d95" stroke="#8b5cf6" stroke-width="3"/>
-          <rect x="218" y="495" width="38" height="68" rx="4" fill="#64748b" stroke="#cbd5e1" stroke-width="2"/>
-          <!-- Winding Central River -->
-          <path d="M292,28 Q325,115 352,190 Q382,275 355,360 Q365,440 395,525" fill="none" stroke="#38bdf8" stroke-width="18" stroke-linecap="round"/>
-          <path d="M292,28 Q325,115 352,190 Q382,275 355,360 Q365,440 395,525" fill="none" stroke="#bae6fd" stroke-width="3" stroke-dasharray="8 10" stroke-linecap="round"/>
-          <!-- Arterial Roads -->
-          <path d="M68,265 Q245,255 525,275" fill="none" stroke="#fde68a" stroke-width="5" opacity="0.8"/>
-          <path d="M275,70 Q268,275 240,515" fill="none" stroke="#fde68a" stroke-width="5" opacity="0.8"/>
-          <!-- Bay Islands -->
-          <ellipse cx="95" cy="495" rx="34" ry="22" fill="#15803d" stroke="#86efac" stroke-width="2"/>
-          <ellipse cx="145" cy="542" rx="22" ry="15" fill="#15803d" stroke="#86efac" stroke-width="2"/>
-          <ellipse cx="335" cy="548" rx="28" ry="18" fill="#15803d" stroke="#86efac" stroke-width="2"/>
-          <ellipse cx="415" cy="555" rx="18" ry="12" fill="#15803d" stroke="#86efac" stroke-width="2"/>
-          <!-- Subtle compass rose -->
-          <g transform="translate(525,75)">
-            <circle r="26" fill="rgba(15,23,42,0.75)" stroke="#fde047" stroke-width="1.5"/>
-            <polygon points="0,-20 5,0 -5,0" fill="#fde047"/>
-            <polygon points="0,20 5,0 -5,0" fill="#94a3b8"/>
-            <text y="-28" text-anchor="middle" fill="#fde047" font-size="11" font-weight="900">U</text>
+          <!-- Subtle nautical bathymetry rings -->
+          <path d="M35,250 C25,115 160,18 310,16 C455,14 575,110 568,265 C564,395 545,470 430,485 C360,492 315,535 235,535 C120,535 45,405 35,250 Z" fill="rgba(56,189,248,0.18)"/>
+          <path d="M52,250 C44,130 165,34 310,32 C445,30 555,122 548,265 C544,380 525,452 425,465 C355,474 308,515 235,515 C135,515 62,395 52,250 Z" fill="#e7d2a8" opacity="0.55"/>
+
+          <!-- 5. Bukit Asri (North Hills - Green) -->
+          <path d="M168,54 Q295,28 430,52 Q478,108 425,168 L348,176 Q275,186 205,166 Q152,126 168,54 Z" fill="#166534" stroke="#4ade80" stroke-width="2.5"/>
+          <path d="M168,54 Q295,28 430,52 Q478,108 425,168 L348,176 Q275,186 205,166 Q152,126 168,54 Z" fill="url(#hillPattern)"/>
+          <!-- Mountain reservoir lake -->
+          <ellipse cx="235" cy="128" rx="22" ry="13" fill="#38bdf8" stroke="#bae6fd" stroke-width="1.5"/>
+
+          <!-- 1. Nusajaya (West Coast - Teal) -->
+          <path d="M68,162 Q132,128 202,168 L206,338 Q125,358 68,325 Q42,248 68,162 Z" fill="#0f766e" stroke="#2dd4bf" stroke-width="2.5"/>
+          <path d="M68,162 Q132,128 202,168 L206,338 Q125,358 68,325 Q42,248 68,162 Z" fill="url(#gridPattern)"/>
+          <!-- Mini soccer field -->
+          <rect x="92" y="218" width="32" height="20" rx="2" fill="#22c55e" stroke="#fff" stroke-width="1"/>
+
+          <!-- 2. Sentral (Center CBD - Crimson) -->
+          <path d="M208,172 Q285,182 344,178 Q358,270 338,354 Q268,366 210,342 Z" fill="#991b1b" stroke="#f87171" stroke-width="2.5"/>
+          <path d="M208,172 Q285,182 344,178 Q358,270 338,354 Q268,366 210,342 Z" fill="url(#gridDense)"/>
+
+          <!-- 3. Cakrawala (East Industry & SE Airport - Amber) -->
+          <path d="M366,178 Q465,152 532,222 Q556,318 525,432 Q450,452 384,408 Q364,295 366,178 Z" fill="#92400e" stroke="#fbbf24" stroke-width="2.5"/>
+          <path d="M366,178 Q465,152 532,222 Q556,318 525,432 Q450,452 384,408 Q364,295 366,178 Z" fill="url(#gridPattern)"/>
+          <!-- Airport Apron & Runway -->
+          <rect x="414" y="366" width="102" height="44" rx="5" transform="rotate(-12 465 388)" fill="#94a3b8" opacity="0.85"/>
+          <rect x="420" y="378" width="90" height="20" rx="3" transform="rotate(-12 465 388)" fill="#334155" stroke="#f8fafc" stroke-width="1.2"/>
+          <line x1="428" y1="388" x2="502" y2="388" transform="rotate(-12 465 388)" stroke="#fde047" stroke-width="1.8" stroke-dasharray="7 5"/>
+
+          <!-- 4. Bahari (South Bay & T-Pier - Purple) -->
+          <path d="M126,348 Q205,342 338,362 Q355,428 312,478 Q218,496 142,456 Q116,406 126,348 Z" fill="#5b21b6" stroke="#a78bfa" stroke-width="2.5"/>
+          <path d="M126,348 Q205,342 338,362 Q355,428 312,478 Q218,496 142,456 Q116,406 126,348 Z" fill="url(#gridPattern)"/>
+          <!-- T-Shaped Seaport Pier -->
+          <rect x="220" y="482" width="32" height="58" rx="3" fill="#94a3b8" stroke="#e2e8f0" stroke-width="1.5"/>
+          <rect x="184" y="532" width="104" height="22" rx="3" fill="#94a3b8" stroke="#e2e8f0" stroke-width="1.5"/>
+
+          <!-- Winding Central River (along boundary of Sentral & Cakrawala) -->
+          <path d="M352,44 Q334,112 355,178 Q372,265 352,358 Q364,432 392,516" fill="none" stroke="#38bdf8" stroke-width="15" stroke-linecap="round"/>
+          <path d="M352,44 Q334,112 355,178 Q372,265 352,358 Q364,432 392,516" fill="none" stroke="#e0f2fe" stroke-width="2.2" stroke-dasharray="8 10" stroke-linecap="round"/>
+
+          <!-- Arterial Highway Network & Central Roundabout -->
+          <path d="M64,258 Q245,252 528,266" fill="none" stroke="#334155" stroke-width="9" stroke-linecap="round"/>
+          <path d="M64,258 Q245,252 528,266" fill="none" stroke="#fde68a" stroke-width="2.2" stroke-dasharray="9 7" stroke-linecap="round"/>
+          <path d="M268,66 Q266,265 236,496" fill="none" stroke="#334155" stroke-width="8" stroke-linecap="round"/>
+          <path d="M268,66 Q266,265 236,496" fill="none" stroke="#fde68a" stroke-width="2" stroke-dasharray="9 7" stroke-linecap="round"/>
+          <!-- Central Roundabout -->
+          <circle cx="268" cy="256" r="14" fill="#cbd5e1" stroke="#334155" stroke-width="4"/>
+          <circle cx="268" cy="256" r="6" fill="#22c55e"/>
+
+          <!-- Organic Bay Islands (Kepulauan Bahari) -->
+          <ellipse cx="96" cy="496" rx="34" ry="20" fill="#15803d" stroke="#f4e4c1" stroke-width="3"/>
+          <circle cx="76" cy="492" r="5" fill="#ef4444" stroke="#fff" stroke-width="1.5"/>
+          <ellipse cx="148" cy="548" rx="22" ry="13" fill="#15803d" stroke="#f4e4c1" stroke-width="2.5"/>
+          <ellipse cx="348" cy="542" rx="26" ry="16" fill="#15803d" stroke="#f4e4c1" stroke-width="2.5"/>
+          <ellipse cx="424" cy="552" rx="18" ry="11" fill="#15803d" stroke="#f4e4c1" stroke-width="2"/>
+
+          <!-- Compass Rose & Map Scale -->
+          <g transform="translate(534,66)">
+            <circle r="24" fill="rgba(15,23,42,0.8)" stroke="#fde047" stroke-width="1.5"/>
+            <polygon points="0,-18 5,0 -5,0" fill="#fde047"/>
+            <polygon points="0,18 5,0 -5,0" fill="#94a3b8"/>
+            <text y="-26" text-anchor="middle" fill="#fde047" font-size="11" font-weight="900">U</text>
           </g>
-          <!-- Subtle icons -->
-          <text x="237" y="542" text-anchor="middle" font-size="16">⚓</text>
-          <text x="472" y="405" text-anchor="middle" font-size="14">✈️</text>
-          <text x="278" y="275" text-anchor="middle" font-size="18">🏛️</text>
+          <text x="236" y="548" text-anchor="middle" font-size="14">⚓</text>
+          <text x="466" y="393" text-anchor="middle" font-size="13">✈️</text>
+          <text x="268" y="232" text-anchor="middle" font-size="15">🏛️</text>
         </svg>
 
-        <button class="mapPin pinNusajaya active" data-dist="nusajaya" onclick="selectCityDistrict('nusajaya')" style="left:21%;top:40%;">
+        <!-- Cleanly Spaced District Pins (Zero Overlap) -->
+        <button class="mapPin pinNusajaya active" data-dist="nusajaya" onclick="selectCityDistrict('nusajaya')" style="left:21%;top:31%;">
           <span class="pinDot">1</span><span class="pinTag">Nusajaya</span>
         </button>
-        <button class="mapPin pinSentral" data-dist="sentral" onclick="selectCityDistrict('sentral')" style="left:47%;top:44%;">
+        <button class="mapPin pinSentral" data-dist="sentral" onclick="selectCityDistrict('sentral')" style="left:45%;top:49%;">
           <span class="pinDot">2</span><span class="pinTag">Sentral</span>
         </button>
-        <button class="mapPin pinCakrawala" data-dist="cakrawala" onclick="selectCityDistrict('cakrawala')" style="left:77%;top:46%;">
+        <button class="mapPin pinCakrawala" data-dist="cakrawala" onclick="selectCityDistrict('cakrawala')" style="left:79%;top:36%;">
           <span class="pinDot">3</span><span class="pinTag">Cakrawala</span>
         </button>
-        <button class="mapPin pinBahari" data-dist="bahari" onclick="selectCityDistrict('bahari')" style="left:40%;top:70%;">
+        <button class="mapPin pinBahari" data-dist="bahari" onclick="selectCityDistrict('bahari')" style="left:36%;top:70%;">
           <span class="pinDot">4</span><span class="pinTag">Bahari</span>
         </button>
-        <button class="mapPin pinBukitAsri" data-dist="bukitasri" onclick="selectCityDistrict('bukitasri')" style="left:51%;top:18%;">
+        <button class="mapPin pinBukitAsri" data-dist="bukitasri" onclick="selectCityDistrict('bukitasri')" style="left:52%;top:13%;">
           <span class="pinDot">5</span><span class="pinTag">Bukit Asri</span>
+        </button>
+
+        <button class="iconBtn" onclick="closeCityMapModal();City3D.open();" style="position:absolute;right:10px;bottom:10px;z-index:8;font-size:11px;padding:6px 11px;background:rgba(15,23,42,0.9);border-color:#fde047;color:#fde047;font-weight:800;box-shadow:0 6px 16px rgba(0,0,0,0.45);">
+          🌆 Buka Peta Kota 3D
         </button>
       </div>
 

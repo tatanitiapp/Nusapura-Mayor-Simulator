@@ -400,25 +400,54 @@ const City3D = (function () {
     scene.add(lake);
   }
 
+  function createRoadTexture(THREE, vertical) {
+    const c = document.createElement('canvas');
+    c.width = vertical ? 64 : 256;
+    c.height = vertical ? 256 : 64;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(0, 0, c.width, c.height);
+    for (let i = 0; i < 260; i++) {
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.09)';
+      ctx.fillRect(Math.random() * c.width, Math.random() * c.height, 2, 2);
+    }
+    ctx.strokeStyle = '#fde68a';
+    ctx.lineWidth = 4;
+    ctx.setLineDash([16, 14]);
+    ctx.beginPath();
+    if (vertical) { ctx.moveTo(32, 0); ctx.lineTo(32, 256); }
+    else { ctx.moveTo(0, 32); ctx.lineTo(256, 32); }
+    ctx.stroke();
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    if (vertical) tex.repeat.set(1, 5);
+    else tex.repeat.set(6, 1);
+    return tex;
+  }
+
   function buildUnifiedRoadsAndRoundabout(THREE) {
-    const roadMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.86 });
+    const roadTexH = createRoadTexture(THREE, false);
+    const roadTexV = createRoadTexture(THREE, true);
+    const roadMatH = new THREE.MeshStandardMaterial({ map: roadTexH, roughness: 0.86 });
+    const roadMatV = new THREE.MeshStandardMaterial({ map: roadTexV, roughness: 0.86 });
     const sidewalkMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.78 });
 
-    const addRoad = (x, z, w, d) => {
+    const addRoad = (x, z, w, d, isVertical) => {
       const sw = new THREE.Mesh(new THREE.BoxGeometry(w + 0.34, 0.05, d + 0.34), sidewalkMat);
       sw.position.set(x, 0.64, z); scene.add(sw);
-      const r = new THREE.Mesh(new THREE.BoxGeometry(w, 0.07, d), roadMat);
+      const r = new THREE.Mesh(new THREE.BoxGeometry(w, 0.07, d), isVertical ? roadMatV : roadMatH);
       r.position.set(x, 0.65, z); r.receiveShadow = true; scene.add(r);
     };
 
     // Main East-West Boulevard (Nusajaya ↔ Sentral ↔ Cakrawala)
-    addRoad(0.1, 0.25, 16.0, 0.82);
+    addRoad(0.1, 0.25, 16.0, 0.82, false);
     // Secondary North-South Arterial (Bukit Asri ↔ Sentral ↔ Bahari)
-    addRoad(-0.6, 0.2, 0.78, 12.2);
+    addRoad(-0.6, 0.2, 0.78, 12.2, true);
     // West coastal street (Nusajaya)
-    addRoad(-5.6, -0.4, 0.56, 7.6);
+    addRoad(-5.6, -0.4, 0.56, 7.6, true);
     // East industrial loop (Cakrawala)
-    addRoad(6.2, -0.6, 0.56, 6.2);
+    addRoad(6.2, -0.6, 0.56, 6.2, true);
 
     // Bridge rails where East-West Boulevard crosses the river
     const archMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 });
