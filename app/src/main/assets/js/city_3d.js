@@ -478,7 +478,7 @@ const City3D = (function () {
     });
   }
 
-  function spawnTree(THREE, x, y, z, scale) {
+  function spawnTree(THREE, x, y, z, scale, parentGroup, isDynamic) {
     const g = new THREE.Group();
     const trunk = new THREE.Mesh(
       new THREE.CylinderGeometry(0.05 * scale, 0.07 * scale, 0.42 * scale, 5),
@@ -496,8 +496,8 @@ const City3D = (function () {
     );
     c2.position.y = 0.98 * scale; g.add(c2);
     g.position.set(x, y, z);
-    g.userData = { phase: Math.random() * Math.PI * 2, sway: 0.025 + Math.random() * 0.015 };
-    scene.add(g);
+    g.userData = { phase: Math.random() * Math.PI * 2, sway: 0.025 + Math.random() * 0.015, isDynamic: Boolean(isDynamic) };
+    (parentGroup || scene).add(g);
     swayingTrees.push(g);
   }
 
@@ -705,6 +705,7 @@ const City3D = (function () {
     if (sig === lastGrowthSig && growthGroup) return;
     lastGrowthSig = sig;
     if (growthGroup) scene.remove(growthGroup);
+    swayingTrees = swayingTrees.filter(tr => !(tr.userData && tr.userData.isDynamic));
     growthGroup = new THREE.Group();
 
     for (let i = 0; i < pCount; i++) {
@@ -720,7 +721,7 @@ const City3D = (function () {
       spire.position.set(tx, 0.64 + th + 0.2, tz); growthGroup.add(spire);
     }
     for (let j = 0; j < gCount; j++) {
-      spawnTree(THREE, -7.2 + (j * 1.4), 0.64, j % 2 === 0 ? -4.2 : 3.9, 0.78);
+      spawnTree(THREE, -7.2 + (j * 1.4), 0.64, j % 2 === 0 ? -4.2 : 3.9, 0.78, growthGroup, true);
     }
     scene.add(growthGroup);
   }

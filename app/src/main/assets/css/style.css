@@ -4522,6 +4522,46 @@ body.city-prosperous {
   white-space: nowrap;
 }
 
+.actionNudgeBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: rgba(30, 58, 138, 0.34);
+  border: 1px solid rgba(96, 165, 250, 0.38);
+  border-radius: 10px;
+  padding: 7px 10px;
+  margin-bottom: 10px;
+}
+
+.actionNudgeText {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: #dbeafe;
+  font-weight: 600;
+  min-width: 0;
+}
+
+.actionNudgeBtn {
+  appearance: none;
+  border: 1px solid #60a5fa;
+  background: rgba(37, 99, 235, 0.35);
+  color: #f8fafc;
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 5px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.actionNudgeBtn:active {
+  transform: scale(0.96);
+}
+
 
 
 

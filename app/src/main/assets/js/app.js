@@ -2424,6 +2424,7 @@ function renderCurrentEvent() {
 
     ${typeof buildAnnualMissionsStripHtml === 'function' ? buildAnnualMissionsStripHtml(isEn) : ''}
     ${typeof buildCliffhangerStripHtml === 'function' ? buildCliffhangerStripHtml(isEn) : ''}
+    ${typeof buildContextualActionNudgeHtml === 'function' ? buildContextualActionNudgeHtml(isEn) : ''}
 
     ${currentEv.candId ? `
       <div style="display:inline-flex;align-items:center;gap:6px;background:linear-gradient(135deg,rgba(59,130,246,0.22),rgba(37,99,235,0.35));border:1px solid #60a5fa;border-radius:8px;padding:5px 12px;font-size:11px;font-weight:800;color:#bfdbfe;margin-bottom:12px;box-shadow:0 2px 8px rgba(59,130,246,0.2);">
@@ -2560,8 +2561,19 @@ function takeUndoSnapshot(choiceTitle) {
       sat: state.sat,
       apbd: state.apbd,
       pad: state.pad,
+      risk: state.risk,
       stats: state.stats ? JSON.parse(JSON.stringify(state.stats)) : {},
       life: state.life ? JSON.parse(JSON.stringify(state.life)) : null,
+      pendingRipples: state.pendingRipples ? JSON.parse(JSON.stringify(state.pendingRipples)) : [],
+      actorMemory: state.actorMemory ? JSON.parse(JSON.stringify(state.actorMemory)) : {},
+      annualMissions: state.annualMissions ? JSON.parse(JSON.stringify(state.annualMissions)) : null,
+      annualMissionsYear: state.annualMissionsYear || null,
+      cityProjectsCount: state.cityProjectsCount || 0,
+      cityGreenCount: state.cityGreenCount || 0,
+      districtBonus: state.districtBonus ? JSON.parse(JSON.stringify(state.districtBonus)) : {},
+      districtProjects: state.districtProjects ? JSON.parse(JSON.stringify(state.districtProjects)) : {},
+      sidakUsedCount: state.sidakUsedCount || 0,
+      lifeMomentCount: state.lifeMomentCount || 0,
       choiceTitle: choiceTitle || ''
     };
   } catch (err) {
@@ -2587,8 +2599,23 @@ function undoLastChoice() {
   state.sat = snap.sat;
   state.apbd = snap.apbd;
   state.pad = snap.pad;
+  if (snap.risk != null) state.risk = snap.risk;
   if (snap.stats) state.stats = JSON.parse(JSON.stringify(snap.stats));
   if (snap.life) state.life = JSON.parse(JSON.stringify(snap.life));
+  state.pendingRipples = snap.pendingRipples ? JSON.parse(JSON.stringify(snap.pendingRipples)) : [];
+  state.actorMemory = snap.actorMemory ? JSON.parse(JSON.stringify(snap.actorMemory)) : {};
+  if (snap.annualMissions) state.annualMissions = JSON.parse(JSON.stringify(snap.annualMissions));
+  if (snap.annualMissionsYear != null) state.annualMissionsYear = snap.annualMissionsYear;
+  state.cityProjectsCount = snap.cityProjectsCount || 0;
+  state.cityGreenCount = snap.cityGreenCount || 0;
+  state.districtBonus = snap.districtBonus ? JSON.parse(JSON.stringify(snap.districtBonus)) : {};
+  state.districtProjects = snap.districtProjects ? JSON.parse(JSON.stringify(snap.districtProjects)) : {};
+  state.sidakUsedCount = snap.sidakUsedCount || 0;
+  state.lifeMomentCount = snap.lifeMomentCount || 0;
+
+  if (typeof City3D !== 'undefined' && typeof City3D.syncGrowth === 'function' && City3D.isOpen()) {
+    City3D.syncGrowth();
+  }
 
   state._lastUndoSnapshot = null;
 
@@ -12315,6 +12342,87 @@ function runQuickCampaignAction(kind) {
   renderCampaignScreen();
 }
 
+window.runQuickCampaignAction = runQuickCampaignAction;
+window.runQuickLifeMoment = runQuickLifeMoment;
+window.buildAnnualMissionsStripHtml = buildAnnualMissionsStripHtml;
+window.buildCliffhangerStripHtml = buildCliffhangerStripHtml;
+window.buildCharacterMemoryQuote = buildCharacterMemoryQuote;
+window.recordRetentionStateFromChoice = recordRetentionStateFromChoice;
+window.evaluateAnnualMissions = evaluateAnnualMissions;
+
+window.getLeadershipStyleBadge = getLeadershipStyleBadge;
+window.getSidakLeft = getSidakLeft;
+window.getLifeMomentsLeft = getLifeMomentsLeft;
+window.getDistrictElectionBonus = getDistrictElectionBonus;
+
+function runQuickCampaignAction(kind) {
+  if (!state || !state.camp) return;
+  const camp = state.camp;
+  if (camp.lastTacticDay === camp.day) return;
+  if (kind === 'blusukan') {
+    camp.elek = Math.min(92, Math.round((camp.elek + 1.8) * 10) / 10);
+    camp.oppElek = Math.max(8, Math.round((camp.oppElek - 0.6) * 10) / 10);
+    camp.lastTacticDay = camp.day;
+    if (typeof AudioManager !== 'undefined') AudioManager.playSfx('sfx_tepuk_tangan');
+    if (typeof showToast === 'function') showToast('🔥 Blusukan pasar disambut hangat! (+1.8% Elektabilitas)');
+  } else if (kind === 'ads') {
+    if ((camp.funds || 0) < 0.5) {
+      if (typeof showToast === 'function') showToast('⚠️ Dana kampanye tidak cukup (butuh Rp 0.5 M)!');
+      return;
+    }
+    camp.funds = Math.round((camp.funds - 0.5) * 10) / 10;
+    camp.elek = Math.min(92, Math.round((camp.elek + 3.5) * 10) / 10);
+    camp.oppElek = Math.max(8, Math.round((camp.oppElek - 1.0) * 10) / 10);
+    camp.lastTacticDay = camp.day;
+    if (typeof AudioManager !== 'undefined') AudioManager.playSfx('sfx_kas');
+    if (typeof showToast === 'function') showToast('📺 Iklan TV & medsos viral! (+3.5% Elektabilitas, -Rp 0.5 M)');
+  }
+  renderCampaignScreen();
+}
+
+function buildContextualActionNudgeHtml(isEn) {
+  const risk = state.risk || 0;
+  const apbd = state.apbd != null ? state.apbd : 3.8;
+  const sat = state.sat != null ? state.sat : 68;
+  const s = state.stats || {};
+
+  let icon = '📋', title = '', btnLabel = '', onClick = '';
+  if (risk >= 32) {
+    icon = '🗂️';
+    title = isEn ? 'Corruption risk rising — audit or rotate agency heads!' : 'Risiko korupsi naik — cek & mutasi kepala dinas!';
+    btnLabel = isEn ? 'Cabinet' : 'Mutasi / Kabinet';
+    onClick = 'openCabinetDirect()';
+  } else if (apbd < 1.9) {
+    icon = '🏛️';
+    title = isEn ? 'APBD getting tight — lobby central government for DAK.' : 'Kas APBD menipis — lobi dana DAK ke pusat.';
+    btnLabel = isEn ? 'Lobby' : 'Lobi Pusat';
+    onClick = 'openDiplomacyDirect()';
+  } else if (sat < 56) {
+    icon = '🎙️';
+    title = isEn ? 'Approval slipping — calm citizens with a press briefing.' : 'Kepuasan warga turun — gelar konferensi pers.';
+    btnLabel = isEn ? 'Press' : 'Konferensi Pers';
+    onClick = 'openPressDirect()';
+  } else if ((s.traffic || 0) >= 68 || (s.poll || 0) >= 60) {
+    icon = '📜';
+    title = isEn ? 'Traffic/pollution high — pass a binding city ordinance.' : 'Macet/polusi tinggi — sahkan Perda Kota!';
+    btnLabel = isEn ? 'Perda' : 'Perda Kota';
+    onClick = 'openPerdaDirect()';
+  } else {
+    icon = '🗺️';
+    title = isEn ? 'Check citizen proposals or inspect 5 districts.' : 'Serap aspirasi warga di Musrenbang / Peta Kota.';
+    btnLabel = isEn ? 'Musrenbang' : 'Musrenbang';
+    onClick = 'openMusrenbangDirect()';
+  }
+
+  return `
+    <div class="actionNudgeBar">
+      <div class="actionNudgeText"><span>${icon}</span> <span>${title}</span></div>
+      <button class="actionNudgeBtn" onclick="${onClick}">${btnLabel} →</button>
+    </div>
+  `;
+}
+
+window.buildContextualActionNudgeHtml = buildContextualActionNudgeHtml;
 window.runQuickCampaignAction = runQuickCampaignAction;
 window.runQuickLifeMoment = runQuickLifeMoment;
 window.buildAnnualMissionsStripHtml = buildAnnualMissionsStripHtml;
