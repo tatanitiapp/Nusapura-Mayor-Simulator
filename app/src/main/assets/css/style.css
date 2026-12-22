@@ -4377,6 +4377,152 @@ body.city-prosperous {
   border-color: #60a5fa;
 }
 
+/* ==================== 4 RETENTION HOOKS UI STYLES ==================== */
+.personaMemoryQuote {
+  margin-top: 5px;
+  font-size: 11.5px;
+  font-style: italic;
+  color: #fde68a;
+  line-height: 1.38;
+  opacity: 0.94;
+}
+
+.annualMissionStrip {
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  border-radius: 12px;
+  padding: 9px 11px;
+  margin-bottom: 10px;
+}
+
+.annualMissionHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 0.6px;
+  color: #7dd3fc;
+  margin-bottom: 7px;
+}
+
+.missionCountBadge {
+  background: rgba(56, 189, 248, 0.2);
+  border: 1px solid rgba(125, 211, 252, 0.45);
+  color: #e0f2fe;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+}
+
+.annualMissionGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+}
+
+@media (min-width: 680px) {
+  .annualMissionGrid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.missionMiniItem {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  padding: 6px 8px;
+}
+
+.missionMiniItem.done {
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(52, 211, 153, 0.4);
+}
+
+.missionMiniTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #f1f5f9;
+  margin-bottom: 4px;
+}
+
+.missionMiniReward {
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #fde047;
+  white-space: nowrap;
+}
+
+.missionMiniItem.done .missionMiniReward {
+  color: #6ee7b7;
+}
+
+.missionMiniTrack {
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.missionMiniFill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #38bdf8, #34d399);
+  transition: width 0.35s ease;
+}
+
+.cliffhangerStrip {
+  background: rgba(67, 20, 7, 0.55);
+  border: 1px solid rgba(251, 146, 60, 0.45);
+  border-radius: 11px;
+  padding: 8px 11px;
+  margin-bottom: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.cliffHeader {
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.6px;
+  color: #fdba74;
+}
+
+.cliffhangerChip {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11.5px;
+  color: #fef3c7;
+}
+
+.cliffIcon {
+  font-size: 14px;
+  line-height: 1;
+}
+
+.cliffText {
+  flex: 1;
+  min-width: 0;
+}
+
+.cliffTurns {
+  font-size: 10px;
+  font-weight: 900;
+  background: rgba(249, 115, 22, 0.25);
+  border: 1px solid rgba(251, 146, 60, 0.55);
+  color: #fed7aa;
+  padding: 1px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+
 
 
 

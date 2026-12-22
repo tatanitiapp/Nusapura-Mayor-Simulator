@@ -1470,6 +1470,76 @@ const Office3D = (function () {
     }
   }
 
+  /**
+   * Physical City Growth Reward: adds glowing towers for completed projects,
+   * green trees for environmental wins, and raises bay tide if flood risk is high.
+   */
+  let dynamicGrowthGroup = null;
+  let lastGrowthSig = '';
+  function syncCityGrowth(projectsCount, greenCount, floodRisk) {
+    if (!scene) return;
+    const THREE = getThree();
+    if (!THREE) return;
+    const pCount = Math.min(10, Math.max(0, projectsCount || 0));
+    const gCount = Math.min(12, Math.max(0, greenCount || 0));
+    const fRisk = floodRisk != null ? floodRisk : 50;
+
+    if (bayWaterMesh) {
+      bayWaterMesh.position.y = fRisk > 65 ? -0.18 : -0.35;
+    }
+
+    const sig = `${pCount}_${gCount}`;
+    if (sig === lastGrowthSig && dynamicGrowthGroup) return;
+    lastGrowthSig = sig;
+
+    if (dynamicGrowthGroup) {
+      scene.remove(dynamicGrowthGroup);
+    }
+    dynamicGrowthGroup = new THREE.Group();
+
+    // New gleaming skyscrapers spawned by completed projects
+    for (let i = 0; i < pCount; i++) {
+      const tx = -4.6 + (i * 1.02);
+      const tz = -7.0 - (i % 2) * 0.45;
+      const th = 2.4 + (i % 3) * 0.75 + Math.min(1.4, pCount * 0.12);
+      const winTex = createBuildingWindowTexture(200 + i * 7, true);
+      const mat = new THREE.MeshStandardMaterial({
+        map: winTex,
+        emissiveMap: winTex,
+        emissive: 0xfde68a,
+        emissiveIntensity: 0.48,
+        roughness: 0.3,
+        metalness: 0.4
+      });
+      const tower = new THREE.Mesh(new THREE.BoxGeometry(0.58, th, 0.58), mat);
+      tower.position.set(tx, th / 2 - 0.35, tz);
+      dynamicGrowthGroup.add(tower);
+
+      const cap = new THREE.Mesh(
+        new THREE.ConeGeometry(0.28, 0.42, 4),
+        new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+      );
+      cap.position.set(tx, th - 0.14, tz);
+      dynamicGrowthGroup.add(cap);
+    }
+
+    // Lush new green trees along waterfront & islands
+    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.9 });
+    const leafMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.75 });
+    for (let j = 0; j < gCount; j++) {
+      const gx = -5.8 + (j * 1.05);
+      const gz = -5.9 - (j % 3) * 0.35;
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 0.35, 6), trunkMat);
+      trunk.position.set(gx, -0.05, gz);
+      dynamicGrowthGroup.add(trunk);
+      const crown = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.58, 7), leafMat);
+      crown.position.set(gx, 0.32, gz);
+      dynamicGrowthGroup.add(crown);
+    }
+
+    scene.add(dynamicGrowthGroup);
+  }
+
   return {
     init,
     open,
@@ -1477,6 +1547,7 @@ const Office3D = (function () {
     sitAtDesk,
     focusPreset,
     applyCityAtmosphere,
+    syncCityGrowth,
     setTimeOfDay,
     isOpen: () => isOpen
   };

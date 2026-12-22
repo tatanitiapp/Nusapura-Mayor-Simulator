@@ -2397,17 +2397,33 @@ function renderCurrentEvent() {
       <div style="color:var(--gray-400);font-size:11.5px;">${isEn ? 'Focus:' : 'Fokus:'} <span style="color:#fff;font-weight:700;">${qInfo.theme}</span></div>
     </div>
 
-    <!-- NARRATIVE UPGRADE 1: NAMED CHARACTER PERSONA STAGE -->
-    <div class="eventPersonaStage">
-      <div class="eventPersonaAvatarWrap">
-        <span>${persona.avatar}</span>
-      </div>
-      <div class="eventPersonaInfo">
-        <div class="eventPersonaName">${persona.name}</div>
-        <div class="eventPersonaRole">${persona.role}</div>
-        <div class="eventPersonaStakes">${persona.stakes}</div>
-      </div>
-    </div>
+    <!-- NARRATIVE UPGRADE 1: NAMED CHARACTER PERSONA STAGE WITH LIVE MOOD & MEMORY -->
+    ${(() => {
+      const actState = (state.actors && state.actors[primeActorKey]) ? state.actors[primeActorKey] : null;
+      const rel = actState && actState.relation != null ? Math.round(actState.relation) : 55;
+      let moodIcon = '😐', moodLabel = isEn ? 'Neutral' : 'Netral', moodColor = '#f59e0b';
+      if (rel >= 68) { moodIcon = '😊'; moodLabel = isEn ? 'Ally' : 'Sekutu'; moodColor = '#10b981'; }
+      else if (rel < 40) { moodIcon = '😠'; moodLabel = isEn ? 'Critical' : 'Kritis'; moodColor = '#ef4444'; }
+      const memQuote = typeof buildCharacterMemoryQuote === 'function' ? buildCharacterMemoryQuote(primeActorKey, rel, isEn) : '';
+      return `
+      <div class="eventPersonaStage" style="border-left:3px solid ${moodColor};">
+        <div class="eventPersonaAvatarWrap" style="border-color:${moodColor};box-shadow:0 0 12px ${moodColor}55;">
+          <span>${persona.avatar}</span>
+        </div>
+        <div class="eventPersonaInfo">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <div class="eventPersonaName">${persona.name}</div>
+            <span class="personaMoodPill" style="color:${moodColor};border-color:${moodColor}66;background:${moodColor}1f;">${moodIcon} ${moodLabel} (${rel})</span>
+          </div>
+          <div class="eventPersonaRole">${persona.role}</div>
+          <div class="eventPersonaStakes">${persona.stakes}</div>
+          ${memQuote ? `<div class="personaMemoryQuote">${memQuote}</div>` : ''}
+        </div>
+      </div>`;
+    })()}
+
+    ${typeof buildAnnualMissionsStripHtml === 'function' ? buildAnnualMissionsStripHtml(isEn) : ''}
+    ${typeof buildCliffhangerStripHtml === 'function' ? buildCliffhangerStripHtml(isEn) : ''}
 
     ${currentEv.candId ? `
       <div style="display:inline-flex;align-items:center;gap:6px;background:linear-gradient(135deg,rgba(59,130,246,0.22),rgba(37,99,235,0.35));border:1px solid #60a5fa;border-radius:8px;padding:5px 12px;font-size:11px;font-weight:800;color:#bfdbfe;margin-bottom:12px;box-shadow:0 2px 8px rgba(59,130,246,0.2);">
@@ -2640,6 +2656,9 @@ function handleChoiceClick(choiceIdx) {
   }
 
   if (choice.actors) updateActorRelations(choice.actors);
+  if (typeof recordRetentionStateFromChoice === 'function') {
+    recordRetentionStateFromChoice(currentEv, choice);
+  }
   if (choice.fx || choice.actors || choice.risk != null) {
     spawnFloatingStatsFeedback(choice.fx, choice.actors, choice);
   }
@@ -11977,9 +11996,203 @@ function runDistrictAction(distKey, action) {
     if (state.stats) state.stats.infra = Math.min(100, (state.stats.infra || 50) + 2);
     if (typeof AudioManager !== 'undefined') AudioManager.playSfx('sfx_kas');
     if (typeof showToast === 'function') showToast(`🏗️ Proyek cepat di ${d.name} diresmikan! (-0.1 T APBD, +2% Kepuasan Kota)`);
+    if (typeof evaluateAnnualMissions === 'function') evaluateAnnualMissions();
   }
   if (typeof updateHUD === 'function') updateHUD();
   selectCityDistrict(distKey);
+}
+
+/* ==========================================================================================
+ * 4 PSYCHOLOGICAL RETENTION HOOKS:
+ * 1) Cliffhanger Pending Reaction Tracker   2) 3 Short Annual Missions
+ * 3) Character Memory & Dynamic Quotes      4) City 3D Physical Growth Sync
+ * ========================================================================================== */
+function ensureAnnualMissions() {
+  const yr = (typeof state !== 'undefined' && state.year) ? state.year : 1;
+  if (!state.annualMissions || state.annualMissionsYear !== yr) {
+    state.annualMissionsYear = yr;
+    state.annualMissions = [
+      { id: 'm_sat', label: `Kepuasan Warga ≥ ${Math.min(88, 70 + yr * 2)}%`, labelEn: `Approval ≥ ${Math.min(88, 70 + yr * 2)}%`, target: Math.min(88, 70 + yr * 2), type: 'sat', done: false, rewardText: '+0.1 T PAD' },
+      { id: 'm_proj', label: `Resmikan ${yr + 1} Proyek/Infra`, labelEn: `Complete ${yr + 1} Projects`, target: yr + 1, type: 'projects', done: false, rewardText: '+2% Kepuasan' },
+      { id: 'm_risk', label: 'Jaga Risiko Korupsi ≤ 25', labelEn: 'Keep Corruption Risk ≤ 25', target: 25, type: 'risk_low', done: false, rewardText: '+0.1 T PAD' }
+    ];
+  }
+  return state.annualMissions;
+}
+
+function getMissionProgress(m) {
+  if (!m) return { cur: 0, pct: 0, met: false };
+  if (m.type === 'sat') {
+    const cur = Math.round(state.sat || 0);
+    return { cur, pct: Math.min(100, Math.round((cur / m.target) * 100)), met: cur >= m.target };
+  }
+  if (m.type === 'projects') {
+    const cur = state.cityProjectsCount || 0;
+    return { cur, pct: Math.min(100, Math.round((cur / m.target) * 100)), met: cur >= m.target };
+  }
+  if (m.type === 'risk_low') {
+    const cur = Math.round(state.risk || 0);
+    const met = cur <= m.target;
+    const pct = met ? 100 : Math.max(15, Math.round(100 - ((cur - m.target) * 2)));
+    return { cur, pct, met };
+  }
+  return { cur: 0, pct: 0, met: false };
+}
+
+function evaluateAnnualMissions() {
+  const list = ensureAnnualMissions();
+  list.forEach(m => {
+    if (m.done) return;
+    const p = getMissionProgress(m);
+    if (p.met) {
+      m.done = true;
+      if (m.type === 'sat' || m.type === 'risk_low') {
+        state.pad = Math.round(((state.pad || 1.2) + 0.1) * 10) / 10;
+      } else {
+        state.sat = Math.min(100, (state.sat || 68) + 2);
+      }
+      if (typeof AudioManager !== 'undefined') AudioManager.playSfx('sfx_tepuk_tangan');
+      if (typeof showToast === 'function') showToast(`🏆 Misi Tercapai: ${m.label} (${m.rewardText})!`);
+    }
+  });
+}
+
+function buildAnnualMissionsStripHtml(isEn) {
+  const list = ensureAnnualMissions();
+  const yr = (state && state.year) || 1;
+  const doneCount = list.filter(m => m.done).length;
+  const itemsHtml = list.map(m => {
+    const p = getMissionProgress(m);
+    const title = isEn ? m.labelEn : m.label;
+    return `
+      <div class="missionMiniItem ${m.done ? 'done' : ''}">
+        <div class="missionMiniTop">
+          <span>${m.done ? '✅' : '🎯'} ${title}</span>
+          <span class="missionMiniReward">${m.done ? (isEn ? 'DONE' : 'SELESAI') : m.rewardText}</span>
+        </div>
+        <div class="missionMiniTrack"><div class="missionMiniFill" style="width:${m.done ? 100 : p.pct}%;"></div></div>
+      </div>
+    `;
+  }).join('');
+
+  return `
+    <div class="annualMissionStrip">
+      <div class="annualMissionHead">
+        <span>🎯 ${isEn ? `YEAR ${yr} MISSIONS` : `MISI PENDEK TAHUN KE-${yr}`}</span>
+        <span class="missionCountBadge">${doneCount}/${list.length}</span>
+      </div>
+      <div class="annualMissionGrid">${itemsHtml}</div>
+    </div>
+  `;
+}
+
+function buildCliffhangerStripHtml(isEn) {
+  const ripples = (state && Array.isArray(state.pendingRipples)) ? state.pendingRipples : [];
+  if (ripples.length === 0) return '';
+  const chips = ripples.slice(0, 2).map(r => `
+    <div class="cliffhangerChip">
+      <span class="cliffIcon">${r.icon || '⏳'}</span>
+      <span class="cliffText">${isEn ? (r.text_en || r.text) : r.text}</span>
+      <span class="cliffTurns">${r.turnsLeft} ${isEn ? 'turns' : 'agenda'}</span>
+    </div>
+  `).join('');
+  return `
+    <div class="cliffhangerStrip">
+      <div class="cliffHeader">⏳ ${isEn ? 'PENDING REACTIONS (CLIFFHANGER)' : 'MENUNGGU EFEK BERANTAI'}</div>
+      ${chips}
+    </div>
+  `;
+}
+
+function buildCharacterMemoryQuote(actorKey, rel, isEn) {
+  const mem = (state && state.actorMemory && state.actorMemory[actorKey]) ? state.actorMemory[actorKey] : null;
+  if (mem && mem.lastDelta < 0) {
+    const shortTitle = (mem.lastTitle || '').slice(0, 34);
+    return isEn
+      ? `“I still remember your decision on ‘${shortTitle}’. We won't stay quiet this time.”`
+      : `“Saya masih ingat keputusan Anda soal ‘${shortTitle}’. Kali ini kami menuntut ketegasan.”`;
+  }
+  if (mem && mem.lastDelta > 0) {
+    return isEn
+      ? `“Thank you for backing us earlier. We're ready to support City Hall if you keep it up.”`
+      : `“Terima kasih sudah mendengar kami sebelumnya. Kami siap mendukung langkah Anda kali ini.”`;
+  }
+  if (rel < 40) {
+    return isEn ? `“Patience is running thin. Show real results now.”` : `“Kesabaran kami mulai menipis. Tunjukkan hasil nyata sekarang.”`;
+  }
+  if (rel >= 68) {
+    return isEn ? `“Our coalition stands ready to back your leadership.”` : `“Barisan kami siap mengawal kebijakan terbaik Anda.”`;
+  }
+  return '';
+}
+
+function recordRetentionStateFromChoice(currentEv, choice) {
+  if (!choice) return;
+  const title = (currentEv && (currentEv.title || currentEv.cat)) || 'kebijakan sebelumnya';
+
+  // 1. Update actor memory
+  if (choice.actors && typeof choice.actors === 'object') {
+    if (!state.actorMemory) state.actorMemory = {};
+    for (const [k, delta] of Object.entries(choice.actors)) {
+      if (!delta) continue;
+      state.actorMemory[k] = {
+        lastDelta: delta,
+        lastTitle: title,
+        count: ((state.actorMemory[k] && state.actorMemory[k].count) || 0) + 1
+      };
+    }
+  }
+
+  // 2. Count city physical growth (infrastructure & green initiatives)
+  if (choice.fx) {
+    if (choice.fx.infra > 0 || choice.fx.inv >= 4) {
+      state.cityProjectsCount = (state.cityProjectsCount || 0) + 1;
+    }
+    if (choice.fx.env > 0 || (choice.fx.poll && choice.fx.poll < 0)) {
+      state.cityGreenCount = (state.cityGreenCount || 0) + 1;
+    }
+  }
+
+  // 3. Decrement existing pending cliffhangers & trigger toast when one hits 0
+  if (!state.pendingRipples) state.pendingRipples = [];
+  const remaining = [];
+  state.pendingRipples.forEach(r => {
+    r.turnsLeft = (r.turnsLeft || 1) - 1;
+    if (r.turnsLeft <= 0) {
+      if (typeof showToast === 'function') showToast(`💥 Efek Berantai: ${r.resolveMsg || r.text}`);
+    } else {
+      remaining.push(r);
+    }
+  });
+  state.pendingRipples = remaining;
+
+  // 4. Add a new cliffhanger if choice has risk, long-term effect, or major actor shift
+  if (choice.fx && choice.fx.risk >= 4) {
+    state.pendingRipples.unshift({
+      icon: '🕵️',
+      text: 'Radar KPK & media mengawasi dampak keputusan ini',
+      text_en: 'KPK & media watch the fallout of this deal',
+      resolveMsg: 'Audit & sorotan media mulai memanas atas kebijakan lalu!',
+      turnsLeft: 3
+    });
+  } else if (choice.lt && choice.lt.dur) {
+    state.pendingRipples.unshift({
+      icon: '📡',
+      text: `Dampak jangka panjang “${title.slice(0, 26)}” mulai berjalan`,
+      text_en: `Long-term effect of “${title.slice(0, 24)}” is active`,
+      resolveMsg: `Hasil nyata dari “${title.slice(0, 26)}” mulai dirasakan warga!`,
+      turnsLeft: Math.min(4, Math.max(2, choice.lt.dur))
+    });
+  }
+  state.pendingRipples = state.pendingRipples.slice(0, 3);
+
+  // 5. Evaluate 3 short annual missions
+  evaluateAnnualMissions();
+
+  // 6. Sync 3D city growth if Office3D is loaded
+  if (typeof Office3D !== 'undefined' && typeof Office3D.syncCityGrowth === 'function') {
+    Office3D.syncCityGrowth(state.cityProjectsCount || 0, state.cityGreenCount || 0, (state.stats && state.stats.flood) || 50);
+  }
 }
 
 window.buildChoiceImpactHints = buildChoiceImpactHints;
@@ -11991,5 +12204,10 @@ window.openCityMapModal = openCityMapModal;
 window.closeCityMapModal = closeCityMapModal;
 window.selectCityDistrict = selectCityDistrict;
 window.runDistrictAction = runDistrictAction;
+window.buildAnnualMissionsStripHtml = buildAnnualMissionsStripHtml;
+window.buildCliffhangerStripHtml = buildCliffhangerStripHtml;
+window.buildCharacterMemoryQuote = buildCharacterMemoryQuote;
+window.recordRetentionStateFromChoice = recordRetentionStateFromChoice;
+window.evaluateAnnualMissions = evaluateAnnualMissions;
 
 
