@@ -1,15 +1,37 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="100%" height="100%">
   <defs>
-    <linearGradient id="bg_9" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#3F1D1D"/>
+    <linearGradient id="sky_b9" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1A0909"/>
+      <stop offset="55%" stop-color="#450A0A"/>
       <stop offset="100%" stop-color="#7F1D1D"/>
     </linearGradient>
+    <linearGradient id="chart_grad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#EF4444" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#EF4444" stop-opacity="0.02"/>
+    </linearGradient>
   </defs>
-  <rect width="800" height="450" fill="url(#bg_9)"/>
-  <circle cx="400" cy="210" r="110" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.2)" stroke-width="3"/>
-  <text x="400" y="240" text-anchor="middle" font-size="80">📉</text>
+  <rect width="800" height="450" fill="url(#sky_b9)"/>
+  <!-- Grid Lines -->
+  <g stroke="rgba(252,165,165,0.14)" stroke-width="1">
+    <line x1="80" y1="80" x2="720" y2="80"/>
+    <line x1="80" y1="150" x2="720" y2="150"/>
+    <line x1="80" y1="220" x2="720" y2="220"/>
+    <line x1="80" y1="290" x2="720" y2="290"/>
+    <line x1="80" y1="360" x2="720" y2="360"/>
+  </g>
+  <!-- Dark Skyline -->
+  <path d="M0 420 L0 290 L60 290 L60 240 L110 240 L110 310 L170 310 L170 210 L230 210 L230 330 L310 330 L310 260 L370 260 L370 350 L460 350 L460 270 L530 270 L530 320 L610 320 L610 230 L680 230 L680 300 L750 300 L750 255 L800 255 L800 420 Z" fill="#0F0505" opacity="0.65"/>
+  <!-- Falling APBD Trend Area -->
+  <polygon points="100,115 240,145 360,210 490,255 620,320 690,350 690,390 100,390" fill="url(#chart_grad)"/>
+  <polyline points="100,115 240,145 360,210 490,255 620,320 690,350" fill="none" stroke="#F87171" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <polygon points="695,358 666,356 688,330" fill="#F87171"/>
+  <!-- Broken Coin Emblem -->
+  <circle cx="400" cy="175" r="56" fill="#2A0B0B" stroke="#FCA5A5" stroke-width="4"/>
+  <text x="400" y="185" text-anchor="middle" fill="#FCA5A5" font-family="'Segoe UI', Roboto, sans-serif" font-weight="900" font-size="30">Rp 0</text>
+  <line x1="362" y1="138" x2="438" y2="212" stroke="#EF4444" stroke-width="5" stroke-linecap="round"/>
+  <!-- Banner Base -->
   <rect x="0" y="420" width="800" height="30" fill="#090D16"/>
-  <text x="400" y="440" text-anchor="middle" fill="#E2E8F0" font-family="'Segoe UI', Roboto, sans-serif" font-weight="800" font-size="14" letter-spacing="4">
+  <text x="400" y="440" text-anchor="middle" fill="#FCA5A5" font-family="'Segoe UI', Roboto, sans-serif" font-weight="800" font-size="14" letter-spacing="4">
     EPILOG 9: KOTA BANGKRUT DEFISIT
   </text>
 </svg>

@@ -1,15 +1,53 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="100%" height="100%">
   <defs>
-    <linearGradient id="bg_10" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#451A03"/>
-      <stop offset="100%" stop-color="#78350F"/>
+    <linearGradient id="sky_k10" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1C0F0A"/>
+      <stop offset="55%" stop-color="#7C2D12"/>
+      <stop offset="100%" stop-color="#EA580C"/>
     </linearGradient>
+    <radialGradient id="flare_k10" cx="50%" cy="75%" r="55%">
+      <stop offset="0%" stop-color="#FDE047" stop-opacity="0.8"/>
+      <stop offset="50%" stop-color="#EA580C" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#1C0F0A" stop-opacity="0"/>
+    </radialGradient>
   </defs>
-  <rect width="800" height="450" fill="url(#bg_10)"/>
-  <circle cx="400" cy="210" r="110" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.2)" stroke-width="3"/>
-  <text x="400" y="240" text-anchor="middle" font-size="80">🔥</text>
+  <rect width="800" height="450" fill="url(#sky_k10)"/>
+  <circle cx="400" cy="340" r="300" fill="url(#flare_k10)"/>
+  <!-- Smoke plumes -->
+  <ellipse cx="220" cy="145" rx="95" ry="38" fill="#1F2937" opacity="0.48"/>
+  <ellipse cx="560" cy="120" rx="115" ry="42" fill="#111827" opacity="0.52"/>
+  <!-- City Hall Silhouette -->
+  <polygon points="400,150 280,210 520,210" fill="#1F120E"/>
+  <rect x="295" y="210" width="210" height="160" fill="#1F120E"/>
+  <g fill="#FDBA74" opacity="0.35">
+    <rect x="320" y="232" width="16" height="90" rx="2"/>
+    <rect x="358" y="232" width="16" height="90" rx="2"/>
+    <rect x="426" y="232" width="16" height="90" rx="2"/>
+    <rect x="464" y="232" width="16" height="90" rx="2"/>
+  </g>
+  <!-- Crowd Silhouettes & Protest Signs -->
+  <g fill="#09090B">
+    <circle cx="140" cy="335" r="16"/><rect x="122" y="352" width="36" height="68" rx="8"/>
+    <circle cx="205" cy="322" r="18"/><rect x="184" y="342" width="42" height="78" rx="9"/>
+    <circle cx="275" cy="338" r="15"/><rect x="258" y="355" width="34" height="65" rx="8"/>
+    <circle cx="345" cy="330" r="17"/><rect x="326" y="348" width="38" height="72" rx="8"/>
+    <circle cx="455" cy="328" r="17"/><rect x="436" y="346" width="38" height="74" rx="8"/>
+    <circle cx="525" cy="338" r="16"/><rect x="508" y="356" width="34" height="64" rx="8"/>
+    <circle cx="595" cy="322" r="18"/><rect x="574" y="342" width="42" height="78" rx="9"/>
+    <circle cx="660" cy="334" r="16"/><rect x="642" y="352" width="36" height="68" rx="8"/>
+  </g>
+  <!-- Protest placards -->
+  <line x1="205" y1="322" x2="205" y2="265" stroke="#FED7AA" stroke-width="5"/>
+  <rect x="155" y="220" width="100" height="48" rx="6" fill="#FEF3C7" stroke="#9A3412" stroke-width="3"/>
+  <rect x="170" y="236" width="70" height="6" fill="#B91C1C"/>
+  <rect x="178" y="248" width="54" height="6" fill="#9A3412"/>
+  <line x1="595" y1="322" x2="595" y2="268" stroke="#FED7AA" stroke-width="5"/>
+  <rect x="540" y="222" width="110" height="48" rx="6" fill="#FEF3C7" stroke="#9A3412" stroke-width="3"/>
+  <rect x="556" y="238" width="78" height="6" fill="#B91C1C"/>
+  <rect x="566" y="250" width="58" height="6" fill="#9A3412"/>
+  <!-- Banner Base -->
   <rect x="0" y="420" width="800" height="30" fill="#090D16"/>
-  <text x="400" y="440" text-anchor="middle" fill="#E2E8F0" font-family="'Segoe UI', Roboto, sans-serif" font-weight="800" font-size="14" letter-spacing="4">
-    EPILOG 10: MOGOK MASSAL & KERUSUHAN
+  <text x="400" y="440" text-anchor="middle" fill="#FDBA74" font-family="'Segoe UI', Roboto, sans-serif" font-weight="800" font-size="14" letter-spacing="4">
+    EPILOG 10: MOGOK MASSAL &amp; KERUSUHAN
   </text>
 </svg>

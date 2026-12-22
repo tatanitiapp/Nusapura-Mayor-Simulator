@@ -4048,7 +4048,46 @@ body.city-prosperous {
 
 /* Mobile bottom navigation bar */
 #app {
-  padding-bottom: 78px !important;
+  padding-bottom: 98px !important;
+}
+
+/* Fix trending bar right-edge clipping */
+.civicNetTrendingBar {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 6px !important;
+  overflow-x: auto;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.civicNetTrendingBar > * {
+  max-width: 100%;
+  white-space: normal;
+  word-break: break-word;
+}
+
+/* Compact start screen on shorter viewports so all buttons remain reachable */
+#startScreen .startCard {
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+  padding-top: 16px;
+  padding-bottom: 16px;
+}
+
+#startScreen .startLogoHeader .tatanitiSvg {
+  width: 72px;
+  height: 72px;
+}
+
+#startScreen .menuList {
+  gap: 7px;
+}
+
+#startScreen .menuBtn {
+  min-height: 40px;
+  padding: 8px 12px;
+  font-size: 13px;
 }
 
 .mobileBottomNav {
