@@ -7090,6 +7090,27 @@ function renderCampaignScreen() {
 
   const opp = state.opponentCand || { name: 'Lawan Politik' };
   const oppShortName = opp.name.split(',')[0];
+  const dBonusVal = typeof getDistrictElectionBonus === 'function' ? getDistrictElectionBonus() : 0;
+  if (!camp.districtBonusApplied && dBonusVal > 0) {
+    camp.districtBonusApplied = true;
+    camp.elek = Math.min(92, Math.round((camp.elek + dBonusVal) * 10) / 10);
+    if (typeof showToast === 'function') showToast(`🗺️ Bonus Dukungan 5 Kecamatan diterapkan: +${dBonusVal.toFixed(1)}% Elektabilitas!`);
+  }
+  const margin = camp.elek - camp.oppElek;
+  const totalPct = Math.max(1, camp.elek + camp.oppElek);
+  const myShare = Math.min(92, Math.max(8, (camp.elek / totalPct) * 100));
+  const marginLabel = margin > 2
+    ? (isEn ? `LEADING +${margin.toFixed(1)}%` : `UNGGUL +${margin.toFixed(1)}%`)
+    : (margin < -2
+      ? (isEn ? `TRAILING ${margin.toFixed(1)}%` : `TERTINGGAL ${margin.toFixed(1)}%`)
+      : (isEn ? 'NECK AND NECK!' : 'KETAT / TIPIS!'));
+  const marginColor = margin > 2 ? '#34d399' : (margin < -2 ? '#f87171' : '#fde047');
+  const rivalQuote = margin > 3
+    ? (isEn ? `“They're ahead for now, but our ground machine is just warming up!”` : `“Mereka unggul sementara, tapi mesin relawan kami baru mulai bergerak di 5 kecamatan!”`)
+    : (margin < -3
+      ? (isEn ? `“Voters are clearly shifting to us. Momentum is ours!”` : `“Gelombang dukungan warga jelas beralih ke kami. Momentum ada di tangan kami!”`)
+      : (isEn ? `“Every single district vote will decide who takes City Hall.”` : `“Selisih sangat tipis — satu blunder saja bisa membalikkan hasil Quick Count!”`));
+
   const campHud = document.getElementById('campHud');
   if (campHud) {
     campHud.innerHTML = `
@@ -7105,6 +7126,17 @@ function renderCampaignScreen() {
         <div class="campHudLabel">${isEn ? 'Campaign War Chest' : 'Dana Kampanye'}</div>
         <div class="campHudVal" style="color:var(--amber);">Rp ${camp.funds.toFixed(1)} M</div>
       </div>
+      ${dBonusVal > 0 ? `<div style="grid-column:1/-1;font-size:11px;font-weight:800;color:#6ee7b7;background:rgba(16,185,129,0.14);border:1px solid rgba(52,211,153,0.35);border-radius:8px;padding:4px 10px;text-align:center;">🗺️ ${isEn ? `5-District Support Bonus Active: +${dBonusVal.toFixed(1)}%` : `Bonus Dukungan 5 Kecamatan Aktif: +${dBonusVal.toFixed(1)}%`}</div>` : ''}
+      <div style="grid-column:1/-1;margin-top:6px;">
+        <div style="display:flex;justify-content:space-between;font-size:10.5px;font-weight:900;margin-bottom:4px;">
+          <span style="color:#86efac;">${isEn ? 'YOU' : 'ANDA'} ${camp.elek.toFixed(1)}%</span>
+          <span style="color:${marginColor};letter-spacing:0.5px;">${marginLabel}</span>
+          <span style="color:#fca5a5;">${camp.oppElek.toFixed(1)}% ${oppShortName.toUpperCase()}</span>
+        </div>
+        <div style="height:10px;border-radius:999px;background:#ef4444;overflow:hidden;border:1px solid rgba(255,255,255,0.2);">
+          <div style="height:100%;width:${myShare.toFixed(1)}%;background:linear-gradient(90deg,#10b981,#34d399);transition:width 0.35s ease;"></div>
+        </div>
+      </div>
     `;
   }
 
@@ -7116,30 +7148,42 @@ function renderCampaignScreen() {
     const evCat = isEn ? (rawEv.cat_en || rawEv.cat) : rawEv.cat;
     const evTitle = isEn ? (rawEv.title_en || rawEv.title) : rawEv.title;
     const evText = isEn ? (rawEv.text_en || rawEv.text) : rawEv.text;
+    const tacticUsed = camp.lastTacticDay === camp.day;
 
     if (labelEl) {
-      labelEl.textContent = isEn 
+      labelEl.textContent = isEn
         ? `Campaign Period Day ${camp.day} of 10 — ${evCat}`
         : `Masa Kampanye Hari ke-${camp.day} dari 10 — ${evCat}`;
     }
     if (cardEl) {
       cardEl.innerHTML = `
+        <div style="background:rgba(127,29,29,0.28);border:1px solid rgba(248,113,113,0.4);border-left:3px solid #ef4444;border-radius:10px;padding:8px 11px;margin-bottom:10px;font-size:11.5px;color:#fecaca;font-style:italic;">
+          🎤 <b style="font-style:normal;color:#fca5a5;">${oppShortName}:</b> ${rivalQuote}
+        </div>
         <div class="eventHeader">
           <div class="eventIcon">${rawEv.icon}</div>
           <div>
             <div class="eventCat">${evCat}</div>
-            <div class="eventTitle">${typeof highlightGovTerms === 'function' ? highlightGovTerms(evTitle) : evTitle}</div>
+            <div class="eventTitle">${evTitle}</div>
           </div>
         </div>
         <div class="eventText">${typeof highlightGovTerms === 'function' ? highlightGovTerms(evText) : evText}</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:10px;">
+          <button class="iconBtn" ${tacticUsed ? 'disabled' : ''} onclick="runQuickCampaignAction('blusukan')" style="font-size:11px;padding:7px 8px;background:rgba(16,185,129,0.16);border-color:rgba(52,211,153,0.45);color:#a7f3d0;font-weight:800;">
+            🔥 Blusukan Pasar ${tacticUsed ? '(✓)' : '(Gratis • +1.8%)'}
+          </button>
+          <button class="iconBtn" ${tacticUsed ? 'disabled' : ''} onclick="runQuickCampaignAction('ads')" style="font-size:11px;padding:7px 8px;background:rgba(245,158,11,0.16);border-color:rgba(251,191,36,0.45);color:#fef08a;font-weight:800;">
+            📺 Iklan TV &amp; Medsos ${tacticUsed ? '(✓)' : '(-0.5M • +3.5%)'}
+          </button>
+        </div>
         <div class="choiceList">
           ${rawEv.choices.map((c, idx) => {
             const cT = isEn ? (c.t_en || c.t) : c.t;
             const cD = isEn ? (c.d_en || c.d) : c.d;
             return `
               <button class="choiceBtn" onclick="handleCampChoiceClick(${idx})">
-                <div class="choiceLabel">${typeof highlightGovTerms === 'function' ? highlightGovTerms(cT) : cT}</div>
-                <div class="choiceDesc">${typeof highlightGovTerms === 'function' ? highlightGovTerms(cD) : cD}</div>
+                <div class="choiceLabel">${cT}</div>
+                <div class="choiceDesc">${cD}</div>
               </button>
             `;
           }).join('')}
@@ -8858,6 +8902,60 @@ function renderLifeModal() {
         <div class="hudBarTrack"><div class="hudBarFill" style="width:${l.familyRel}%;background:#ec4899;"></div></div>
       </div>
     </div>
+
+    <!-- DENYUT KEHIDUPAN PRIBADI -->
+    ${(() => {
+      const leftQuota = typeof getLifeMomentsLeft === 'function' ? getLifeMomentsLeft() : 3;
+      const styleBadge = typeof getLeadershipStyleBadge === 'function' ? getLeadershipStyleBadge(isEn) : '⚖️ Teknokrat Seimbang';
+      let moodTxt = isEn ? '😄 Energetic & Focused' : '😄 Prima & Bersemangat';
+      let moodCol = '#34d399';
+      let whisper = isEn
+        ? `“Proud of how calm you've been leading Nusapura. Don't forget we're always waiting at home.”`
+        : `“Bangga melihatmu tetap tenang memimpin Nusapura. Jangan lupa, rumah selalu menunggu ceritamu.”`;
+      if (l.stress >= 65) {
+        moodTxt = isEn ? '😓 Exhausted & Stressed' : '😓 Lelah & Tertekan';
+        moodCol = '#f87171';
+        whisper = isEn
+          ? `“You've worked past midnight three days in a row. Please rest — the city needs you healthy.”`
+          : `“Sudah tiga malam kamu pulang lewat tengah malam. Istirahat sebentar ya, kota butuh kamu tetap sehat.”`;
+      } else if (l.familyRel < 50) {
+        moodTxt = isEn ? '💔 Missing Family Time' : '💔 Rindu Waktu Keluarga';
+        moodCol = '#fb923c';
+        whisper = isEn
+          ? `“The kids asked when we'll have dinner together again like before the election…”`
+          : `“Anak-anak bertanya kapan kita bisa makan malam bareng lagi seperti sebelum dilantik…”`;
+      } else if (l.health < 55) {
+        moodTxt = isEn ? '⚠️ Low Stamina' : '⚠️ Stamina Menurun';
+        moodCol = '#fde047';
+        whisper = isEn
+          ? `“You're skipping meals again! Let's take a morning walk before your next council meeting.”`
+          : `“Kamu sering telat makan lagi. Ayo olahraga pagi sebentar sebelum jadwal rapat padat.”`;
+      }
+      return `
+      <div style="background:rgba(15,23,42,0.82);border:1px solid ${moodCol}66;border-left:4px solid ${moodCol};border-radius:12px;padding:12px 14px;margin-bottom:14px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+          <span style="font-size:11px;font-weight:900;letter-spacing:0.6px;color:${moodCol};text-transform:uppercase;">${isEn ? 'PERSONAL PULSE' : 'DENYUT KEHIDUPAN PRIBADI'} • ${styleBadge}</span>
+          <span style="font-size:11.5px;font-weight:800;color:${moodCol};">${moodTxt} (${isEn ? 'Left' : 'Sisa'} ${leftQuota}/3)</span>
+        </div>
+        <div style="font-size:12.5px;color:#f1f5f9;font-style:italic;line-height:1.45;margin-bottom:10px;">
+          💬 <b style="font-style:normal;color:#fde68a;">${spouseStr.split('(')[0].trim()}:</b> ${whisper}
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
+          <button class="iconBtn" ${leftQuota <= 0 ? 'disabled' : ''} onclick="runQuickLifeMoment('coffee')" style="display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 6px;background:rgba(245,158,11,0.16);border-color:rgba(251,191,36,0.45);color:#fef08a;font-size:11.5px;font-weight:800;">
+            <span>☕ ${isEn ? 'Coffee Chat' : 'Kopi Bareng'}</span>
+            <small style="font-size:9.5px;color:#cbd5e1;">-8 Stres • +6 Klrg</small>
+          </button>
+          <button class="iconBtn" ${leftQuota <= 0 ? 'disabled' : ''} onclick="runQuickLifeMoment('jog')" style="display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 6px;background:rgba(16,185,129,0.16);border-color:rgba(52,211,153,0.45);color:#a7f3d0;font-size:11.5px;font-weight:800;">
+            <span>🏃 ${isEn ? 'Morning Jog' : 'Olahraga Pagi'}</span>
+            <small style="font-size:9.5px;color:#cbd5e1;">+8 Sehat • -10 Stres</small>
+          </button>
+          <button class="iconBtn" ${leftQuota <= 0 ? 'disabled' : ''} onclick="runQuickLifeMoment('dinner')" style="display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 6px;background:rgba(236,72,153,0.16);border-color:rgba(244,114,182,0.45);color:#fbcfe8;font-size:11.5px;font-weight:800;">
+            <span>🍽️ ${isEn ? 'Family Dinner' : 'Makan Malam'}</span>
+            <small style="font-size:9.5px;color:#cbd5e1;">-0.02M • +12 Klrg</small>
+          </button>
+        </div>
+      </div>`;
+    })()}
 
     <!-- ACTION CATEGORIES -->
     <div style="font-size:14px;font-weight:800;color:#fff;margin-bottom:10px;display:flex;align-items:center;gap:6px;">

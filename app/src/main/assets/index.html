@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#070b14">
 <title>Mayor Simulator: City Decision</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f2342'/%3E%3Ctext x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' font-size='34'%3E%F0%9F%8F%9B%EF%B8%8F%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=20261222">
 <link rel="stylesheet" href="css/personal_life.css">
 </head>
 <body>
@@ -101,9 +101,9 @@
     </div>
 
     <div class="menuList">
-      <button class="menuBtn primary" id="btnQuickStart" onclick="startQuickGame()"><span class="menuIcon">⚡</span> <span>Main Cepat (Langsung Menjabat)</span></button>
-      <button class="menuBtn" id="btnStartNew"><span class="menuIcon">🗳️</span> <span data-i18n="menu_new_game">Mulai Baru (Kustomisasi 4 Langkah)</span></button>
-      <button class="menuBtn" id="btnMenuOffice3d" onclick="openOffice3dModal()"><span class="menuIcon">🏛️</span> <span data-i18n="menu_office_3d">Ruang Kerja Walikota 3D</span></button>
+      <button class="menuBtn primary" id="btnQuickStart" onclick="startQuickGame()"><span class="menuIcon">⚡</span> <span>Main Cepat (Langsung Tahun 1)</span></button>
+      <button class="menuBtn" id="btnStartNew"><span class="menuIcon">🗳️</span> <span>Mulai dari Pilkada (Kustomisasi 4 Langkah)</span></button>
+      <button class="menuBtn" id="btnMenuOffice3d" onclick="openOffice3dModal()"><span class="menuIcon">🌆</span> <span data-i18n="menu_office_3d">Peta Kota 3D (Interaktif 360°)</span></button>
       <button class="menuBtn" id="btnMenuEncyclopedia"><span class="menuIcon">📖</span> <span data-i18n="menu_encyc">Ensiklopedia Pemerintahan</span></button>
       <button class="menuBtn" id="btnMenuAchievement"><span class="menuIcon">🏆</span> <span data-i18n="menu_ach">Pencapaian (Achievements)</span></button>
       <button class="menuBtn" id="btnMenuGallery" onclick="GalleryManager.openGalleryModal()"><span class="menuIcon">🖼️</span> <span data-i18n="menu_gallery">Galeri Epilog Akhir Jabatan</span></button>
@@ -1375,15 +1375,15 @@
 <script src="data/events.js"></script>
 <script src="data/dangerous_dialogues.js"></script>
 <script src="data/personal_life_games.js"></script>
-<script src="data/translations.js"></script>
+<script src="data/translations.js?v=20261222"></script>
 <script src="data/mayor_data.js"></script>
 <script src="data/campaign_events.js"></script>
 <script src="data/glossary_data.js"></script>
 <script src="js/audio_manager.js"></script>
 <script src="js/gallery_manager.js"></script>
 <script src="libs/three.min.js"></script>
-<script src="js/city_3d.js"></script>
-<script src="js/app.js"></script>
+<script src="js/city_3d.js?v=20261222"></script>
+<script src="js/app.js?v=20261222"></script>
 
   <!-- MODAL HASIL PERCAKAPAN BERBAHAYA -->
   <div id="dangerousOutcomeModal" class="modalBackdrop" style="display:none;">

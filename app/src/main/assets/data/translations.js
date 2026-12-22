@@ -9,7 +9,7 @@ const TRANSLATIONS = {
     "start_tagline": "\"Membangun kota bukan hanya soal anggaran, tetapi tentang jalinan keputusan yang hidup selama bertahun-tahun.\"",
     "continue_found": "💾 Ditemukan progres tersimpan sebelumnya.",
     "btn_continue": "Lanjutkan",
-    "menu_new_game": "Mulai Baru (New Game)",
+    "menu_new_game": "Mulai dari Pilkada (4 Langkah)",
     "menu_continue": "Lanjutkan (Continue)",
     "menu_encyc": "Ensiklopedia Pemerintahan",
     "menu_ach": "Pencapaian (Achievements)",
