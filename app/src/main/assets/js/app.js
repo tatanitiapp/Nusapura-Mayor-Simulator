@@ -11801,9 +11801,14 @@ function switchMobileTab(tab) {
 
   if (tab === 'keputusan') {
     if (typeof closeOffice3dModal === 'function') closeOffice3dModal();
+    if (typeof closeCityMapModal === 'function') closeCityMapModal();
     const card = document.getElementById('eventCard');
     if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } else if (tab === 'peta') {
+    if (typeof closeOffice3dModal === 'function') closeOffice3dModal();
+    if (typeof openCityMapModal === 'function') openCityMapModal();
   } else if (tab === 'kota3d') {
+    if (typeof closeCityMapModal === 'function') closeCityMapModal();
     if (typeof openOffice3dModal === 'function') openOffice3dModal();
   } else if (tab === 'pemerintahan') {
     const ham = document.getElementById('btnShowHamburger');
@@ -11814,10 +11819,177 @@ function switchMobileTab(tab) {
   }
 }
 
+/* ==========================================================================================
+ * INTERACTIVE 5-KECAMATAN CITY MAP (REF: KABAR NUSAPURA EDISI #003)
+ * ========================================================================================== */
+const NUSAPURA_DISTRICTS = {
+  nusajaya: {
+    num: 1, name: 'Kecamatan Nusajaya', color: '#0d9488',
+    kelurahan: '2 Kelurahan', pop: '128.450 jiwa',
+    role: 'Kawasan Pesisir Barat & Permukiman Berkembang',
+    leader: 'Camat R. Hidayat', leaderAvatar: '🧑‍💼',
+    facilities: ['🎓 Kampus Barat', '🏥 Puskesmas', '🌿 RTH Pesisir'],
+    issue: 'Akses jalan penghubung ke Sentral macet di jam berangkat kerja.',
+    quote: '“Warga Nusajaya siap mendukung jika proyek jalan dan drainase diprioritaskan.”'
+  },
+  sentral: {
+    num: 2, name: 'Kecamatan Sentral', color: '#dc2626',
+    kelurahan: '4 Kelurahan', pop: '190.780 jiwa',
+    role: 'Pusat Pemerintahan, Bisnis, & Stasiun Utama',
+    leader: 'Camat Dra. Ratna Sari', leaderAvatar: '👩‍💼',
+    facilities: ['🏛️ Balaikota', '🏥 RSUD Utama', '🚆 Stasiun Kereta', '🏭 Sentra Niaga'],
+    issue: 'Kepadatan parkir liar dan tekanan polusi kendaraan di pusat kota.',
+    quote: '“Mata media dan DPRD tertuju ke Sentral. Penataan wajah kota sangat menentukan citra Anda.”'
+  },
+  cakrawala: {
+    num: 3, name: 'Kecamatan Cakrawala', color: '#d97706',
+    kelurahan: '4 Kelurahan', pop: '152.640 jiwa',
+    role: 'Koridor Timur, Industri Modern & Bandara',
+    leader: 'Camat Ir. Budi Santoso', leaderAvatar: '👷',
+    facilities: ['✈️ Bandara Internasional', '🏭 Kawasan Industri', '🎓 Politeknik'],
+    issue: 'Keseimbangan antara target investasi pabrik dan keluhan limbah warga.',
+    quote: '“Pengusaha siap ekspansi besar jika kepastian izin di koridor bandara dipercepat.”'
+  },
+  bahari: {
+    num: 4, name: 'Kecamatan Bahari', color: '#7c3aed',
+    kelurahan: '3 Kelurahan', pop: '184.730 jiwa',
+    role: 'Pelabuhan Utama, Perdagangan Laut & Kepulauan',
+    leader: 'Camat Capt. Ardianto', leaderAvatar: '⚓',
+    facilities: ['⚓ Pelabuhan Samudra', '🏝️ Kepulauan Bahari', '🚌 Terminal Terpadu'],
+    issue: 'Risiko rob/banjir pesisir dan kesejahteraan nelayan tradisional.',
+    quote: '“Pelabuhan adalah nadi logistik Nusapura — jangan sampai tanggul laut terlambat dibangun.”'
+  },
+  bukitasri: {
+    num: 5, name: 'Kecamatan Bukit Asri', color: '#16a34a',
+    kelurahan: '2 Kelurahan', pop: '98.410 jiwa',
+    role: 'Dataran Tinggi Hijau, Resapan Air & Edukasi',
+    leader: 'Camat Dr. Lestari', leaderAvatar: '🌿',
+    facilities: ['🌳 Hutan Kota', '🎓 Pusat Riset', '🏛️ Balai Konservasi'],
+    issue: 'Ancaman alih fungsi lahan perbukitan menjadi properti mewah.',
+    quote: '“Jika Bukit Asri gundul, seluruh Kecamatan Sentral dan Bahari akan terendam banjir.”'
+  }
+};
+
+function getDistrictMoodScore(distKey) {
+  const base = (typeof state !== 'undefined' && state.sat != null) ? state.sat : 68;
+  const bonus = (state.districtBonus && state.districtBonus[distKey]) || 0;
+  let offset = 0;
+  if (distKey === 'cakrawala' && state.stats) offset = Math.round(((state.stats.inv || 50) - 50) * 0.25);
+  if (distKey === 'bukitasri' && state.stats) offset = Math.round(((state.stats.env || 50) - 50) * 0.3);
+  if (distKey === 'bahari' && state.stats) offset = Math.round((50 - (state.stats.flood || 50)) * 0.25);
+  if (distKey === 'sentral' && state.stats) offset = Math.round((50 - (state.stats.traffic || 50)) * 0.2);
+  return Math.max(10, Math.min(100, Math.round(base + bonus + offset)));
+}
+
+function openCityMapModal() {
+  const modal = document.getElementById('cityMapModal');
+  if (!modal) return;
+  modal.style.display = 'flex';
+  modal.classList.add('show');
+  selectCityDistrict(window._activeDistrict || 'sentral');
+}
+
+function closeCityMapModal() {
+  const modal = document.getElementById('cityMapModal');
+  if (!modal) return;
+  modal.classList.remove('show');
+  modal.style.display = 'none';
+}
+
+function selectCityDistrict(distKey) {
+  const d = NUSAPURA_DISTRICTS[distKey];
+  if (!d) return;
+  window._activeDistrict = distKey;
+  document.querySelectorAll('#cityMapModal .mapPin').forEach(btn => {
+    btn.classList.toggle('active', btn.getAttribute('data-dist') === distKey);
+  });
+
+  const panel = document.getElementById('cityMapDetailPanel');
+  if (!panel) return;
+  const mood = getDistrictMoodScore(distKey);
+  const moodLabel = mood >= 70 ? '🟢 Sangat Mendukung' : (mood >= 45 ? '🟡 Cukup Stabil' : '🔴 Warga Gelisah');
+  const facHtml = d.facilities.map(f => `<span class="distFacChip">${f}</span>`).join('');
+
+  panel.innerHTML = `
+    <div class="distBadgeRow">
+      <span class="distNumBadge" style="background:${d.color};">${d.num}</span>
+      <div>
+        <div class="distName">${d.name}</div>
+        <div class="distRole">${d.role}</div>
+      </div>
+    </div>
+    <div class="distStatsRow">
+      <div class="distStatCard"><span>Penduduk</span><b>${d.pop}</b></div>
+      <div class="distStatCard"><span>Wilayah</span><b>${d.kelurahan}</b></div>
+      <div class="distStatCard"><span>Kepuasan</span><b style="color:${mood >= 70 ? '#6ee7b7' : (mood >= 45 ? '#fde047' : '#fca5a5')}">${mood}%</b></div>
+    </div>
+    <div class="distMoodBarWrap">
+      <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px;">
+        <span style="color:#cbd5e1;">Sentimen Warga Lokal</span><b>${moodLabel}</b>
+      </div>
+      <div class="distMoodTrack"><div class="distMoodFill" style="width:${mood}%;background:${d.color};"></div></div>
+    </div>
+    <div class="distLeaderCard">
+      <div class="distLeaderAvatar">${d.leaderAvatar}</div>
+      <div>
+        <div style="font-size:12px;font-weight:800;color:#f8fafc;">${d.leader}</div>
+        <div style="font-size:11.5px;color:#e2e8f0;font-style:italic;margin-top:2px;">${d.quote}</div>
+      </div>
+    </div>
+    <div class="distSection">
+      <div class="distSectionTitle">⚠️ Fokus Masalah Saat Ini</div>
+      <div style="font-size:12px;color:#cbd5e1;line-height:1.45;">${d.issue}</div>
+    </div>
+    <div class="distSection">
+      <div class="distSectionTitle">📍 Fasilitas Strategis</div>
+      <div class="distFacRow">${facHtml}</div>
+    </div>
+    <div class="distActionsRow">
+      <button class="distActBtn" onclick="runDistrictAction('${distKey}', 'blusukan')">
+        <b>🚶 Sidak &amp; Dialog</b>
+        <small>Gratis • +4% Warga lokal</small>
+      </button>
+      <button class="distActBtn primary" onclick="runDistrictAction('${distKey}', 'project')">
+        <b>🏗️ Proyek Cepat</b>
+        <small>-0.1 T APBD • +10% &amp; +2% Kota</small>
+      </button>
+    </div>
+  `;
+}
+
+function runDistrictAction(distKey, action) {
+  const d = NUSAPURA_DISTRICTS[distKey];
+  if (!d) return;
+  if (!state.districtBonus) state.districtBonus = {};
+  if (action === 'blusukan') {
+    state.districtBonus[distKey] = Math.min(25, (state.districtBonus[distKey] || 0) + 4);
+    state.sat = Math.min(100, (state.sat || 68) + 1);
+    if (typeof AudioManager !== 'undefined') AudioManager.playSfx('sfx_tepuk_tangan');
+    if (typeof showToast === 'function') showToast(`🚶 ${d.leader}: "Terima kasih sudah turun langsung ke ${d.name}!" (+4% lokal)`);
+  } else if (action === 'project') {
+    if ((state.apbd || 0) < 0.2) {
+      if (typeof showToast === 'function') showToast('⚠️ Kas APBD terlalu menipis untuk proyek cepat!');
+      return;
+    }
+    state.apbd = Math.max(0.5, Math.round((state.apbd - 0.1) * 10) / 10);
+    state.districtBonus[distKey] = Math.min(30, (state.districtBonus[distKey] || 0) + 10);
+    state.sat = Math.min(100, (state.sat || 68) + 2);
+    if (state.stats) state.stats.infra = Math.min(100, (state.stats.infra || 50) + 2);
+    if (typeof AudioManager !== 'undefined') AudioManager.playSfx('sfx_kas');
+    if (typeof showToast === 'function') showToast(`🏗️ Proyek cepat di ${d.name} diresmikan! (-0.1 T APBD, +2% Kepuasan Kota)`);
+  }
+  if (typeof updateHUD === 'function') updateHUD();
+  selectCityDistrict(distKey);
+}
+
 window.buildChoiceImpactHints = buildChoiceImpactHints;
 window.buildEventSceneBanner = buildEventSceneBanner;
 window.spawnFloatingDeltas = spawnFloatingDeltas;
 window.startQuickGame = startQuickGame;
 window.switchMobileTab = switchMobileTab;
+window.openCityMapModal = openCityMapModal;
+window.closeCityMapModal = closeCityMapModal;
+window.selectCityDistrict = selectCityDistrict;
+window.runDistrictAction = runDistrictAction;
 
 

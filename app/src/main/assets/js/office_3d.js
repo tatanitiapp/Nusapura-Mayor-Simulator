@@ -288,56 +288,203 @@ const Office3D = (function () {
     scene.add(garuda);
   }
 
+  let skyTextures = {};
+  let cityBuildingMats = [];
+  let cityPlaneMesh = null;
+  let bayWaterMesh = null;
+
+  function createSkyTexture(mode) {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 256;
+    const ctx = c.getContext('2d');
+    const g = ctx.createLinearGradient(0, 0, 0, 256);
+    if (mode === 'day') {
+      g.addColorStop(0, '#0284c7');
+      g.addColorStop(0.55, '#38bdf8');
+      g.addColorStop(0.85, '#bae6fd');
+      g.addColorStop(1, '#e0f2fe');
+    } else if (mode === 'sunset') {
+      g.addColorStop(0, '#1e1b4b');
+      g.addColorStop(0.35, '#9a3412');
+      g.addColorStop(0.68, '#f97316');
+      g.addColorStop(1, '#fde047');
+    } else {
+      g.addColorStop(0, '#020617');
+      g.addColorStop(0.6, '#0f172a');
+      g.addColorStop(1, '#1e293b');
+    }
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 512, 256);
+
+    if (mode === 'night') {
+      for (let i = 0; i < 90; i++) {
+        ctx.fillStyle = `rgba(255,255,255,${0.3 + Math.random() * 0.7})`;
+        ctx.fillRect(Math.random() * 512, Math.random() * 140, 2, 2);
+      }
+      ctx.beginPath();
+      ctx.arc(410, 58, 18, 0, Math.PI * 2);
+      ctx.fillStyle = '#fef9c3';
+      ctx.fill();
+    } else if (mode === 'sunset') {
+      ctx.beginPath();
+      ctx.arc(256, 178, 34, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(254, 240, 138, 0.9)';
+      ctx.fill();
+    } else {
+      ctx.beginPath();
+      ctx.arc(380, 62, 26, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(254, 249, 195, 0.92)';
+      ctx.fill();
+    }
+    const THREE = getThree();
+    const tex = new THREE.CanvasTexture(c);
+    tex.needsUpdate = true;
+    return tex;
+  }
+
+  function createBuildingWindowTexture(seed, nightLit) {
+    const c = document.createElement('canvas');
+    c.width = 64;
+    c.height = 128;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = seed % 2 === 0 ? '#1e293b' : '#263549';
+    ctx.fillRect(0, 0, 64, 128);
+    const cols = 4, rows = 10;
+    const padX = 5, padY = 5;
+    const w = (64 - padX * (cols + 1)) / cols;
+    const h = (128 - padY * (rows + 1)) / rows;
+    for (let r = 0; r < rows; r++) {
+      for (let cl = 0; cl < cols; cl++) {
+        const hash = Math.abs(Math.sin((r * 17 + cl * 31 + seed * 13) * 1.37));
+        if (hash > (nightLit ? 0.32 : 0.45)) {
+          ctx.fillStyle = nightLit
+            ? (hash > 0.72 ? '#fde68a' : '#7dd3fc')
+            : (hash > 0.75 ? '#bae6fd' : '#93c5fd');
+        } else {
+          ctx.fillStyle = '#0f172a';
+        }
+        ctx.fillRect(padX + cl * (w + padX), padY + r * (h + padY), w, h);
+      }
+    }
+    const THREE = getThree();
+    const tex = new THREE.CanvasTexture(c);
+    tex.needsUpdate = true;
+    return tex;
+  }
+
   function buildWindowSkyline() {
     const THREE = getThree();
 
-    const skyGeo = new THREE.PlaneGeometry(16, 9);
-    const skyMat = new THREE.MeshBasicMaterial({ color: 0x2563eb });
+    skyTextures = {
+      day: createSkyTexture('day'),
+      sunset: createSkyTexture('sunset'),
+      night: createSkyTexture('night')
+    };
+
+    const skyGeo = new THREE.PlaneGeometry(22, 11);
+    const skyMat = new THREE.MeshBasicMaterial({ map: skyTextures.day, fog: false });
     windowBackgroundMesh = new THREE.Mesh(skyGeo, skyMat);
-    windowBackgroundMesh.position.set(0, 3, -12);
+    windowBackgroundMesh.position.set(0, 3.2, -14);
     scene.add(windowBackgroundMesh);
 
+    // Coastal Bay Water (Kota Nusapura waterfront from reference map)
+    const bayGeo = new THREE.PlaneGeometry(24, 9);
+    const bayMat = new THREE.MeshStandardMaterial({
+      color: 0x0284c7,
+      roughness: 0.25,
+      metalness: 0.55,
+      emissive: 0x0369a1,
+      emissiveIntensity: 0.22
+    });
+    bayWaterMesh = new THREE.Mesh(bayGeo, bayMat);
+    bayWaterMesh.rotation.x = -Math.PI / 2;
+    bayWaterMesh.position.set(0, -0.35, -9.2);
+    scene.add(bayWaterMesh);
+
+    // Tiny Green Bay Islands (inspired by Kepulauan Bahari)
+    const islandMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.85 });
+    [[-5.2, -6.2, 0.7], [-2.8, -5.7, 0.45], [3.6, -6.0, 0.55], [5.8, -6.5, 0.75]].forEach(([ix, iz, ir]) => {
+      const isl = new THREE.Mesh(new THREE.CylinderGeometry(ir * 0.75, ir, 0.22, 12), islandMat);
+      isl.position.set(ix, -0.25, iz);
+      scene.add(isl);
+      const tree = new THREE.Mesh(new THREE.ConeGeometry(ir * 0.32, 0.55, 7), new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.8 }));
+      tree.position.set(ix, 0.08, iz);
+      scene.add(tree);
+    });
+
+    // District Skyline Towers with Lit Window Textures & 5-Kecamatan Accent Beacons
     const cityGroup = new THREE.Group();
-    const bldgColors = [0x1e293b, 0x334155, 0x0f172a, 0x475569];
+    const districtBeacons = [0x0d9488, 0xb91c1c, 0xd97706, 0x6d28d9, 0x16a34a];
+    cityBuildingMats = [];
 
-    for (let i = -14; i <= 14; i += 1.3) {
-      const height = 2.5 + Math.abs(Math.sin(i * 1.5)) * 4.5;
-      const width = 0.9 + (Math.abs(Math.cos(i)) * 0.6);
-      const bColor = bldgColors[Math.floor(Math.abs(i * 3)) % bldgColors.length];
+    for (let i = -11; i <= 11; i += 1.05) {
+      const seed = Math.round((i + 15) * 10);
+      const distIdx = Math.abs(Math.round(i + 11)) % districtBeacons.length;
+      const height = 2.0 + Math.abs(Math.sin(i * 0.95)) * 4.4 + (Math.abs(i) < 3.2 ? 1.1 : 0);
+      const width = 0.78 + (Math.abs(Math.cos(i * 1.4)) * 0.45);
+      const zPos = -8.6 - (Math.abs(i) * 0.22) - (seed % 3) * 0.35;
 
-      const bGeo = new THREE.BoxGeometry(width, height, 1.2);
-      const bMat = new THREE.MeshStandardMaterial({ color: bColor, roughness: 0.5, metalness: 0.2 });
+      const winTex = createBuildingWindowTexture(seed, true);
+      const bMat = new THREE.MeshStandardMaterial({
+        map: winTex,
+        emissiveMap: winTex,
+        emissive: 0xfff7ed,
+        emissiveIntensity: 0.28,
+        roughness: 0.38,
+        metalness: 0.35
+      });
+      cityBuildingMats.push(bMat);
+
+      const bGeo = new THREE.BoxGeometry(width, height, 0.95);
       const bldg = new THREE.Mesh(bGeo, bMat);
-      bldg.position.set(i + (Math.sin(i) * 0.3), height / 2 - 0.5, -9 - (Math.abs(i) * 0.2));
+      bldg.position.set(i + (Math.sin(i * 2) * 0.18), height / 2 - 0.35, zPos);
       cityGroup.add(bldg);
 
-      if (Math.abs(i) % 2 === 0) {
+      // Rooftop beacon echoing the 5 kecamatan colors
+      if (height > 4.2) {
         const spire = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.02, 0.05, 0.8, 6),
-          new THREE.MeshBasicMaterial({ color: 0xef4444 })
+          new THREE.CylinderGeometry(0.02, 0.04, 0.65, 6),
+          new THREE.MeshBasicMaterial({ color: districtBeacons[distIdx] })
         );
-        spire.position.set(bldg.position.x, height - 0.1, bldg.position.z);
+        spire.position.set(bldg.position.x, height - 0.02, zPos);
         cityGroup.add(spire);
+        const dot = new THREE.Mesh(
+          new THREE.SphereGeometry(0.06, 8, 8),
+          new THREE.MeshBasicMaterial({ color: districtBeacons[distIdx] })
+        );
+        dot.position.set(bldg.position.x, height + 0.32, zPos);
+        dot.userData = { isPulse: true };
+        cityGroup.add(dot);
       }
     }
     scene.add(cityGroup);
 
+    // Passing Airport Plane Light (Cakrawala SE Airport homage)
+    cityPlaneMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(0.32, 0.08, 0.12),
+      new THREE.MeshBasicMaterial({ color: 0xfef08a })
+    );
+    cityPlaneMesh.position.set(-7, 4.3, -11.5);
+    scene.add(cityPlaneMesh);
+
+    // Soft clouds outside the window
     const cloudMat = new THREE.MeshStandardMaterial({
       color: 0xffffff,
       roughness: 0.9,
       transparent: true,
-      opacity: 0.85
+      opacity: 0.78
     });
 
     for (let c = 0; c < 5; c++) {
       const cloud = new THREE.Group();
       for (let p = 0; p < 4; p++) {
-        const puff = new THREE.Mesh(new THREE.DodecahedronGeometry(0.5 + p * 0.15, 1), cloudMat);
-        puff.position.set((p - 1.5) * 0.5, Math.sin(p) * 0.2, 0);
+        const puff = new THREE.Mesh(new THREE.DodecahedronGeometry(0.45 + p * 0.12, 1), cloudMat);
+        puff.position.set((p - 1.5) * 0.48, Math.sin(p) * 0.16, 0);
         cloud.add(puff);
       }
-      cloud.position.set(-8 + c * 4, 3.5 + Math.sin(c) * 0.8, -10 + c * 0.5);
-      cloud.userData = { speed: 0.003 + (c % 3) * 0.002 };
+      cloud.position.set(-8 + c * 4, 3.9 + Math.sin(c) * 0.6, -11.5 + c * 0.3);
+      cloud.userData = { speed: 0.004 + (c % 3) * 0.002 };
       clouds.push(cloud);
       scene.add(cloud);
     }
@@ -726,34 +873,50 @@ const Office3D = (function () {
     pataka.position.set(1.75, 2.5, -2.8);
     scene.add(pataka);
 
-    // 3. Interactive Object 4: Peta Musrenbang (Left Wall)
+    // 3. Interactive Object 4: Peta Wilayah Kota Nusapura (Left Wall)
     const mapBoardGroup = new THREE.Group();
-    const frameMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.5 });
-    const mapCanvasMat = new THREE.MeshStandardMaterial({ color: 0x0f766e, roughness: 0.4 });
+    const frameMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.45, metalness: 0.15 });
+    const mapTextureLoader = new THREE.TextureLoader();
+    const mapFaceMat = new THREE.MeshStandardMaterial({
+      color: 0x0f766e,
+      roughness: 0.35,
+      metalness: 0.05
+    });
+    mapTextureLoader.load('images/peta_nusapura.jpg', function (tex) {
+      mapFaceMat.color.setHex(0xffffff);
+      mapFaceMat.map = tex;
+      mapFaceMat.emissiveMap = tex;
+      mapFaceMat.emissive = new THREE.Color(0xffffff);
+      mapFaceMat.emissiveIntensity = 0.18;
+      mapFaceMat.needsUpdate = true;
+    });
 
-    const frame = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.4, 2.2), frameMat);
-    frame.position.set(-3.85, 2.1, -0.6);
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.85, 1.56), frameMat);
+    frame.position.set(-3.86, 2.05, -0.6);
     mapBoardGroup.add(frame);
 
-    const mapFace = new THREE.Mesh(new THREE.BoxGeometry(0.02, 1.3, 2.05), mapCanvasMat);
-    mapFace.position.set(-3.82, 2.1, -0.6);
+    const mapFace = new THREE.Mesh(new THREE.PlaneGeometry(1.42, 1.72), mapFaceMat);
+    mapFace.position.set(-3.82, 2.05, -0.6);
+    mapFace.rotation.y = Math.PI / 2;
     mapBoardGroup.add(mapFace);
 
     mapBoardGroup.userData = {
       id: 'map_board',
-      title: 'Peta Wilayah & Musrenbang Usulan Warga',
-      title_en: 'District Map & Musrenbang Deliberation',
-      hint: 'Ketuk untuk membuka Musrenbang Kecamatan',
-      hint_en: 'Tap to view Citizen Proposals & District Forum',
+      title: 'Peta 5 Kecamatan Kota Nusapura',
+      title_en: '5-District Map of Kota Nusapura',
+      hint: 'Ketuk untuk membuka Peta Kota Interaktif',
+      hint_en: 'Tap to open Interactive City Map',
       action: () => {
         if (typeof AudioManager !== 'undefined') AudioManager.playSfx('sfx_stempel');
         closeOffice3dModal();
-        if (typeof openMusrenbangDirect === 'function') openMusrenbangDirect();
+        if (typeof openCityMapModal === 'function') openCityMapModal();
+        else if (typeof openMusrenbangDirect === 'function') openMusrenbangDirect();
       }
     };
     scene.add(mapBoardGroup);
-    interactiveObjects.push(frame);
+    interactiveObjects.push(frame, mapFace);
     frame.userData = mapBoardGroup.userData;
+    mapFace.userData = mapBoardGroup.userData;
 
     // 4. Interactive Object 5: Lemari Arsip & Perda (Right Wall)
     const cabinetGroup = new THREE.Group();
@@ -1091,30 +1254,39 @@ const Office3D = (function () {
     timeOfDay = mode;
     if (!windowBackgroundMesh || !ambientLight || !sunLight || !deskLampLight) return;
 
+    if (skyTextures && skyTextures[mode]) {
+      windowBackgroundMesh.material.map = skyTextures[mode];
+      windowBackgroundMesh.material.color.setHex(0xffffff);
+      windowBackgroundMesh.material.needsUpdate = true;
+    }
+
     if (mode === 'day') {
-      windowBackgroundMesh.material.color.setHex(0x38bdf8);
       ambientLight.color.setHex(0xfff3e0);
-      ambientLight.intensity = 0.65;
+      ambientLight.intensity = 0.72;
       sunLight.color.setHex(0xfffaed);
-      sunLight.intensity = 1.25;
-      deskLampLight.intensity = 0.8;
-      scene.fog.color.setHex(0x1e293b);
+      sunLight.intensity = 1.3;
+      deskLampLight.intensity = 0.7;
+      scene.fog.color.setHex(0x60a5fa);
+      if (bayWaterMesh) bayWaterMesh.material.color.setHex(0x0284c7);
+      cityBuildingMats.forEach(m => { m.emissiveIntensity = 0.14; });
     } else if (mode === 'sunset') {
-      windowBackgroundMesh.material.color.setHex(0xf97316);
       ambientLight.color.setHex(0xfb923c);
-      ambientLight.intensity = 0.5;
-      sunLight.color.setHex(0xf43f5e);
-      sunLight.intensity = 0.9;
+      ambientLight.intensity = 0.52;
+      sunLight.color.setHex(0xf97316);
+      sunLight.intensity = 0.95;
       deskLampLight.intensity = 1.8;
-      scene.fog.color.setHex(0x431407);
+      scene.fog.color.setHex(0x7c2d12);
+      if (bayWaterMesh) bayWaterMesh.material.color.setHex(0x0e7490);
+      cityBuildingMats.forEach(m => { m.emissiveIntensity = 0.45; });
     } else if (mode === 'night') {
-      windowBackgroundMesh.material.color.setHex(0x020617);
       ambientLight.color.setHex(0x1e1b4b);
-      ambientLight.intensity = 0.35;
+      ambientLight.intensity = 0.38;
       sunLight.color.setHex(0x38bdf8);
-      sunLight.intensity = 0.3;
-      deskLampLight.intensity = 2.4;
+      sunLight.intensity = 0.32;
+      deskLampLight.intensity = 2.5;
       scene.fog.color.setHex(0x020617);
+      if (bayWaterMesh) bayWaterMesh.material.color.setHex(0x082f49);
+      cityBuildingMats.forEach(m => { m.emissiveIntensity = 0.85; });
     }
   }
 
@@ -1149,13 +1321,19 @@ const Office3D = (function () {
     // Drifting clouds outside the window
     clouds.forEach(cloud => {
       cloud.position.x += cloud.userData.speed;
-      if (cloud.position.x > 9) cloud.position.x = -9;
+      if (cloud.position.x > 10) cloud.position.x = -10;
     });
 
-    // Halos pulse on important interactive desk items
+    // Animated passing airplane light across the horizon (Cakrawala SE Airport)
+    if (cityPlaneMesh) {
+      cityPlaneMesh.position.x += delta * 0.85;
+      if (cityPlaneMesh.position.x > 10) cityPlaneMesh.position.x = -10;
+    }
+
+    // Halos pulse on important interactive desk items & district beacons
     scene.traverse(obj => {
       if (obj.userData && obj.userData.isPulse) {
-        const scale = 1 + Math.sin(time * 3) * 0.08;
+        const scale = 1 + Math.sin(time * 3) * 0.12;
         obj.scale.set(scale, scale, scale);
       }
     });
@@ -1215,8 +1393,8 @@ const Office3D = (function () {
     const presets = {
       desk:   { x: 0.0,  y: 1.65, z: 1.4,  yaw: 0.0,   pitch: -0.14, label: 'Meja Kerja Walikota' },
       window: { x: 0.0,  y: 1.72, z: -1.6, yaw: 0.0,   pitch: -0.02, label: 'Panorama Kota Nusapura' },
-      map:    { x: 1.7,  y: 1.65, z: 0.2,  yaw: -1.45, pitch: -0.05, label: 'Peta Wilayah & Musrenbang' },
-      books:  { x: -1.7, y: 1.65, z: 0.2,  yaw: 1.45,  pitch: -0.06, label: 'Lemari Perda & Kabinet' }
+      map:    { x: -1.5, y: 1.85, z: -0.6, yaw: 1.55,  pitch: -0.02, label: 'Peta 5 Kecamatan Nusapura' },
+      books:  { x: 1.5,  y: 1.65, z: -0.6, yaw: -1.55, pitch: -0.04, label: 'Lemari Perda & Kabinet' }
     };
     const p = presets[preset] || presets.desk;
     const startX = playerPos.x, startY = playerPos.y, startZ = playerPos.z;

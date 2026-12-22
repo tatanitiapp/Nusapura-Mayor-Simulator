@@ -4097,7 +4097,7 @@ body.city-prosperous {
   bottom: 0;
   z-index: 1200;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   background: rgba(9, 14, 28, 0.94);
   backdrop-filter: blur(12px);
   border-top: 1px solid rgba(148, 163, 184, 0.2);
@@ -4141,11 +4141,240 @@ body.city-prosperous {
   .mobileBottomNav {
     left: 50%;
     transform: translateX(-50%);
-    max-width: 520px;
+    max-width: 580px;
     bottom: 12px;
     border: 1px solid rgba(148, 163, 184, 0.24);
     border-radius: 16px;
   }
+}
+
+/* ==================== LIVE CHARACTER MOOD PILL ==================== */
+.personaMoodPill {
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid;
+  white-space: nowrap;
+}
+
+/* ==================== INTERACTIVE 5-KECAMATAN CITY MAP ==================== */
+.cityMapModalBox {
+  max-width: 960px !important;
+  width: 96vw !important;
+  max-height: 92vh;
+  overflow-y: auto;
+  padding: 16px !important;
+}
+
+.cityMapHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+  margin-bottom: 14px;
+}
+
+.cityMapGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+
+@media (min-width: 820px) {
+  .cityMapGrid {
+    grid-template-columns: 1.05fr 0.95fr;
+    align-items: start;
+  }
+}
+
+.cityMapStage {
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid rgba(212, 169, 79, 0.45);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+  background: #0b1220;
+}
+
+.cityMapImg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.mapPin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(15, 23, 42, 0.92);
+  color: #fff;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  padding: 3px 9px 3px 4px;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 800;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.mapPin:hover, .mapPin.active {
+  transform: translate(-50%, -50%) scale(1.12);
+  box-shadow: 0 0 0 4px rgba(253, 224, 71, 0.45), 0 6px 18px rgba(0, 0, 0, 0.65);
+  z-index: 5;
+}
+
+.pinDot {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.pinNusajaya .pinDot { background: #0d9488; }
+.pinSentral .pinDot { background: #dc2626; }
+.pinCakrawala .pinDot { background: #d97706; }
+.pinBahari .pinDot { background: #7c3aed; }
+.pinBukitAsri .pinDot { background: #16a34a; }
+
+.cityMapDetail {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 14px;
+  padding: 14px;
+}
+
+.distBadgeRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.distNumBadge {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 900;
+  font-size: 16px;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.distName { font-size: 16px; font-weight: 900; color: #f8fafc; }
+.distRole { font-size: 11.5px; color: #94a3b8; }
+
+.distStatsRow {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.distStatCard {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  padding: 8px;
+  text-align: center;
+}
+
+.distStatCard span { display: block; font-size: 10px; color: #94a3b8; }
+.distStatCard b { font-size: 12.5px; color: #f8fafc; }
+
+.distMoodTrack {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.distMoodFill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+
+.distLeaderCard {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  background: rgba(30, 41, 59, 0.75);
+  border-radius: 10px;
+  padding: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.distLeaderAvatar {
+  font-size: 26px;
+  line-height: 1;
+}
+
+.distSectionTitle {
+  font-size: 11px;
+  font-weight: 800;
+  color: #fde047;
+  margin-bottom: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.distFacRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.distFacChip {
+  font-size: 11px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(59, 130, 246, 0.14);
+  border: 1px solid rgba(96, 165, 250, 0.3);
+  color: #bfdbfe;
+  font-weight: 700;
+}
+
+.distActionsRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.distActBtn {
+  appearance: none;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  background: rgba(255, 255, 255, 0.07);
+  color: #f8fafc;
+  border-radius: 10px;
+  padding: 10px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  transition: transform 0.12s ease, background 0.15s ease;
+}
+
+.distActBtn:active { transform: scale(0.97); }
+.distActBtn small { font-size: 10px; color: #cbd5e1; }
+.distActBtn.primary {
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  border-color: #60a5fa;
 }
 
 

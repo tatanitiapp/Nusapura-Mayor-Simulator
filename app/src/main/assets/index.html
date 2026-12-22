@@ -599,6 +599,10 @@
       <span class="mNavIcon">📜</span>
       <span class="mNavLabel">Keputusan</span>
     </button>
+    <button class="mNavBtn" data-mtab="peta" onclick="switchMobileTab('peta')">
+      <span class="mNavIcon">🗺️</span>
+      <span class="mNavLabel">Peta</span>
+    </button>
     <button class="mNavBtn" data-mtab="kota3d" onclick="switchMobileTab('kota3d')">
       <span class="mNavIcon">🏛️</span>
       <span class="mNavLabel">Kota 3D</span>
@@ -1661,6 +1665,44 @@
       <button class="iconBtn" onclick="closeOffice3dModal()" style="font-size:11.5px;padding:6px 12px;background:rgba(239,68,68,0.22);color:#fca5a5;border-color:rgba(239,68,68,0.45);font-weight:800;" data-i18n="office_3d_btn_exit">← Kembali</button>
     </div>
 
+  </div>
+</div>
+
+<!-- ==================== MODAL: INTERACTIVE 5-KECAMATAN CITY MAP ==================== -->
+<div class="modalOverlay" id="cityMapModal" style="display:none;z-index:3450;">
+  <div class="modalBox cityMapModalBox" role="dialog" aria-modal="true">
+    <div class="cityMapHeader">
+      <div>
+        <div style="font-size:10px;font-weight:900;letter-spacing:1px;color:#fde047;text-transform:uppercase;">PETA WILAYAH RESMI</div>
+        <h2 style="margin:2px 0 0;font-size:18px;color:#f8fafc;">🗺️ Kota Nusapura — 5 Kecamatan</h2>
+      </div>
+      <button class="closeX" aria-label="Tutup" onclick="closeCityMapModal()" style="position:static;transform:none;flex-shrink:0;">✕</button>
+    </div>
+
+    <div class="cityMapGrid">
+      <div class="cityMapStage">
+        <img src="images/peta_nusapura.jpg" alt="Peta 5 Kecamatan Kota Nusapura" class="cityMapImg">
+        <button class="mapPin pinNusajaya active" data-dist="nusajaya" onclick="selectCityDistrict('nusajaya')" style="left:21%;top:35%;">
+          <span class="pinDot">1</span><span class="pinTag">Nusajaya</span>
+        </button>
+        <button class="mapPin pinSentral" data-dist="sentral" onclick="selectCityDistrict('sentral')" style="left:45%;top:38%;">
+          <span class="pinDot">2</span><span class="pinTag">Sentral</span>
+        </button>
+        <button class="mapPin pinCakrawala" data-dist="cakrawala" onclick="selectCityDistrict('cakrawala')" style="left:75%;top:40%;">
+          <span class="pinDot">3</span><span class="pinTag">Cakrawala</span>
+        </button>
+        <button class="mapPin pinBahari" data-dist="bahari" onclick="selectCityDistrict('bahari')" style="left:42%;top:64%;">
+          <span class="pinDot">4</span><span class="pinTag">Bahari</span>
+        </button>
+        <button class="mapPin pinBukitAsri" data-dist="bukitasri" onclick="selectCityDistrict('bukitasri')" style="left:61%;top:18%;">
+          <span class="pinDot">5</span><span class="pinTag">Bukit Asri</span>
+        </button>
+      </div>
+
+      <div class="cityMapDetail" id="cityMapDetailPanel">
+        <!-- Populated dynamically by selectCityDistrict() -->
+      </div>
+    </div>
   </div>
 </div>
 
