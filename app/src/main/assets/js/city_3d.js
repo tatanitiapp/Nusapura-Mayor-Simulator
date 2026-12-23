@@ -63,12 +63,12 @@ const City3D = (function () {
   let activeDistrictKey = null;
 
   const DISTRICT_FOCUS = {
-    nusajaya:  { x: -5.8, y: 0.6, z: -0.2, theta: 0.95,  phi: 0.92, radius: 13.5 },
-    sentral:   { x: -0.6, y: 1.5, z: -0.4, theta: 0.35,  phi: 0.90, radius: 12.5 },
-    cakrawala: { x: 6.2,  y: 0.7, z: 0.8,  theta: -0.65, phi: 0.90, radius: 14.5 },
-    bahari:    { x: -1.6, y: 0.6, z: 5.8,  theta: 0.22,  phi: 0.96, radius: 14.5 },
-    bukitasri: { x: 0.8,  y: 1.6, z: -6.2, theta: -0.15, phi: 0.86, radius: 14.5 },
-    overview:  { x: 0.0,  y: 0.6, z: 0.0,  theta: 0.42,  phi: 0.90, radius: 26 }
+    nusajaya:  { x: -6.46, y: 0.7, z: -2.30, theta: 0.55,  phi: 0.85, radius: 13.0 },
+    sentral:   { x:  0.00, y: 1.0, z: -1.15, theta: 0.20,  phi: 0.82, radius: 12.5 },
+    cakrawala: { x:  6.46, y: 0.7, z: -1.53, theta: -0.45, phi: 0.84, radius: 13.5 },
+    bahari:    { x: -0.34, y: 0.7, z:  3.44, theta: 0.15,  phi: 0.88, radius: 13.5 },
+    bukitasri: { x:  2.38, y: 0.9, z: -6.12, theta: -0.15, phi: 0.82, radius: 13.5 },
+    overview:  { x:  0.00, y: 0.5, z:  0.00, theta: 0.18,  phi: 0.78, radius: 29.0 }
   };
 
   function getThree() {
@@ -208,10 +208,8 @@ const City3D = (function () {
 
     setupLighting(THREE);
     buildOcean(THREE);
-    buildOrganicIsland(THREE);
-    buildSmoothRiverAndLake(THREE);
-    buildUnifiedRoadsAndRoundabout(THREE);
-    buildDistrictLandmarks(THREE);
+    buildIllustratedMapBase(THREE);
+    buildIllustratedDistrictAnchors(THREE);
     buildLivingVehicles(THREE);
     buildClouds(THREE);
     bindControls();
@@ -254,6 +252,151 @@ const City3D = (function () {
     waterMesh.position.y = -0.22;
     waterMesh.receiveShadow = true;
     scene.add(waterMesh);
+  }
+
+  function buildIllustratedMapBase(THREE) {
+    const mapW = 34;
+    const mapD = 19.125; // exact 16:9 matching nusapura_map_clean.jpg
+
+    // Diorama plinth base underneath the illustrated map
+    const baseGeo = new THREE.BoxGeometry(mapW + 0.7, 0.72, mapD + 0.7);
+    const baseMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.55, metalness: 0.18 });
+    const base = new THREE.Mesh(baseGeo, baseMat);
+    base.position.set(0, 0.18, 0);
+    base.receiveShadow = true;
+    base.castShadow = true;
+    scene.add(base);
+
+    // Subtle brass trim frame around the diorama board
+    const trimGeo = new THREE.BoxGeometry(mapW + 0.9, 0.14, mapD + 0.9);
+    const trimMat = new THREE.MeshStandardMaterial({ color: 0xd4a94f, roughness: 0.35, metalness: 0.6 });
+    const trim = new THREE.Mesh(trimGeo, trimMat);
+    trim.position.set(0, 0.49, 0);
+    scene.add(trim);
+
+    // Crisp illustrated territory texture (zero text, clean geography from reference)
+    const mapMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      roughness: 0.82,
+      metalness: 0.04
+    });
+
+    const loader = new THREE.TextureLoader();
+    loader.load(
+      'images/nusapura_map_clean.jpg?v=20261223',
+      (tex) => {
+        if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = renderer && renderer.capabilities ? renderer.capabilities.getMaxAnisotropy() : 4;
+        mapMat.map = tex;
+        mapMat.needsUpdate = true;
+      },
+      undefined,
+      () => {
+        // Fallback lush texture if image fails to load
+        mapMat.map = createGrassTexture(THREE);
+        mapMat.needsUpdate = true;
+      }
+    );
+
+    const mapPlane = new THREE.Mesh(new THREE.PlaneGeometry(mapW, mapD), mapMat);
+    mapPlane.rotation.x = -Math.PI / 2;
+    mapPlane.position.set(0, 0.57, 0);
+    mapPlane.receiveShadow = true;
+    scene.add(mapPlane);
+  }
+
+  function buildIllustratedDistrictAnchors(THREE) {
+    // 1-to-1 coordinates mapped onto 34 x 19.125 nusapura_map_clean.jpg
+    // x = (u - 0.5) * 34, z = (v - 0.5) * 19.125
+    const districts = [
+      { key: 'nusajaya',  x: -6.46, z: -2.30, w: 6.2, d: 5.6, color: 0x14b8a6 },
+      { key: 'sentral',   x:  0.00, z: -1.15, w: 5.4, d: 4.8, color: 0xef4444 },
+      { key: 'cakrawala', x:  6.46, z: -1.53, w: 6.2, d: 5.4, color: 0xf59e0b },
+      { key: 'bahari',    x: -0.34, z:  3.44, w: 6.2, d: 4.4, color: 0x8b5cf6 },
+      { key: 'bukitasri', x:  2.38, z: -6.12, w: 6.6, d: 4.0, color: 0x22c55e }
+    ];
+
+    districts.forEach((d) => {
+      // Invisible click target matching each illustrated district
+      const hit = new THREE.Mesh(
+        new THREE.BoxGeometry(d.w, 0.4, d.d),
+        new THREE.MeshBasicMaterial({ visible: false })
+      );
+      hit.position.set(d.x, 0.78, d.z);
+      hit.userData = { districtKey: d.key };
+      scene.add(hit);
+      districtHitboxes.push(hit);
+
+      // Subtle glowing territory anchor ring
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(1.15, 1.32, 32),
+        new THREE.MeshBasicMaterial({ color: d.color, side: THREE.DoubleSide, transparent: true, opacity: 0.72 })
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.set(d.x, 0.60, d.z);
+      scene.add(ring);
+
+      // Compact beacon marker rising cleanly above district center
+      const pin = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.24, 0),
+        new THREE.MeshStandardMaterial({ color: d.color, emissive: d.color, emissiveIntensity: 0.45, roughness: 0.25 })
+      );
+      pin.position.set(d.x, 2.25, d.z);
+      pin.userData = { districtKey: d.key, floatBaseY: 2.25, floatPhase: d.x * 0.5 + d.z * 0.3 };
+      scene.add(pin);
+      districtHitboxes.push(pin);
+    });
+
+    // Subtle scaled 3D skyline accents that POP out of the illustrated map without hiding it
+    // Sentral CBD (Balaikota mini-dome + sleek skyscrapers)
+    const domeBase = new THREE.Mesh(
+      new THREE.BoxGeometry(1.35, 0.62, 0.95),
+      new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.45 })
+    );
+    domeBase.position.set(-0.25, 0.88, -1.2);
+    domeBase.castShadow = true;
+    scene.add(domeBase);
+    const domeCap = new THREE.Mesh(
+      new THREE.SphereGeometry(0.36, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2),
+      new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.28, metalness: 0.55 })
+    );
+    domeCap.position.set(-0.25, 1.19, -1.2);
+    scene.add(domeCap);
+    spawnTieredTower(THREE, 0.75, -1.45, 0.62, 1.55, 0.62, '#991b1b', '#fecaca', 6, 'sentral', false);
+    spawnTieredTower(THREE, 1.35, -0.75, 0.52, 1.2, 0.52, '#7f1d1d', '#fde68a', 5, 'sentral', false);
+
+    // Nusajaya waterfront towers
+    spawnTieredTower(THREE, -6.9, -2.5, 0.62, 1.25, 0.62, '#0f766e', '#99f6e4', 5, 'nusajaya', false);
+    spawnTieredTower(THREE, -5.8, -1.9, 0.54, 0.95, 0.54, '#115e59', '#5eead4', 4, 'nusajaya', false);
+
+    // Cakrawala industrial & airport accents
+    spawnTieredTower(THREE, 6.2, -1.9, 0.72, 1.1, 0.66, '#b45309', '#fde68a', 4, 'cakrawala', false);
+    spawnTieredTower(THREE, 7.1, -1.1, 0.58, 0.85, 0.58, '#92400e', '#fbbf24', 3, 'cakrawala', false);
+    // Airport mini control tower at southeastern runway
+    const atc = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.18, 0.22, 1.05, 8),
+      new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 })
+    );
+    atc.position.set(7.8, 1.08, 4.7); atc.castShadow = true; scene.add(atc);
+    const atcTop = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.28, 0.22, 0.22, 8),
+      new THREE.MeshStandardMaterial({ color: 0x0ea5e9, emissive: 0x0284c7, emissiveIntensity: 0.3 })
+    );
+    atcTop.position.set(7.8, 1.65, 4.7); scene.add(atcTop);
+
+    // Bahari T-pier port cranes
+    [-0.95, 0.25].forEach(cx => {
+      const p = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.25, 0.14), new THREE.MeshStandardMaterial({ color: 0xfacc15 }));
+      p.position.set(cx, 1.18, 6.55); scene.add(p);
+      const a = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.12, 0.12), new THREE.MeshStandardMaterial({ color: 0xfacc15 }));
+      a.position.set(cx, 1.78, 6.75); a.rotation.y = Math.PI / 2; scene.add(a);
+    });
+    spawnTieredTower(THREE, -0.75, 3.3, 0.56, 0.92, 0.56, '#5b21b6', '#ddd6fe', 4, 'bahari', false);
+
+    // Bukit Asri swaying forest clusters on the illustrated green hills
+    [[1.3, -6.4], [2.2, -5.8], [3.3, -6.3], [4.1, -5.9], [0.5, -5.9], [3.0, -6.9], [1.9, -7.0]].forEach(([tx, tz]) => {
+      spawnTree(THREE, tx, 0.57, tz, 0.58 + Math.random() * 0.28);
+    });
   }
 
   function makeOrganicShape(THREE, pts, scale) {
@@ -871,7 +1014,7 @@ const City3D = (function () {
     });
     boats.forEach(b => {
       b.userData.angle += b.userData.speed * dt;
-      b.position.set(-1.2 + Math.cos(b.userData.angle) * b.userData.rx, -0.04 + Math.sin(t * 2 + b.userData.angle) * 0.04, 9.6 + Math.sin(b.userData.angle) * b.userData.rz);
+      b.position.set(-1.2 + Math.cos(b.userData.angle) * (b.userData.rx + 4.5), -0.02 + Math.sin(t * 2 + b.userData.angle) * 0.04, 12.2 + Math.sin(b.userData.angle) * 1.4);
       b.rotation.y = -b.userData.angle;
     });
     if (airplaneGroup) {
@@ -880,6 +1023,12 @@ const City3D = (function () {
       airplaneGroup.rotation.y = -planeAngle + Math.PI / 2; airplaneGroup.rotation.z = 0.18;
     }
     swayingTrees.forEach(tr => { tr.rotation.z = Math.sin(t * 1.7 + tr.userData.phase) * tr.userData.sway; });
+    districtHitboxes.forEach(obj => {
+      if (obj.userData && obj.userData.floatBaseY !== undefined) {
+        obj.position.y = obj.userData.floatBaseY + Math.sin(t * 2.4 + obj.userData.floatPhase) * 0.16;
+        obj.rotation.y = t * 1.4 + obj.userData.floatPhase;
+      }
+    });
     if (flagMesh) flagMesh.rotation.y = Math.sin(t * 4.5) * 0.25;
     clouds.forEach(cl => { cl.position.x += cl.userData.speed * dt; if (cl.position.x > 16) cl.position.x = -16; });
 

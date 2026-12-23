@@ -11871,7 +11871,78 @@ function spawnFloatingDeltas(choice) {
     document.body.appendChild(el);
     setTimeout(() => el.remove(), 1250);
   });
+
+  // Visual juice: sparkle burst on positive milestones, crisis shake on severe setbacks
+  const fx = choice.fx;
+  if ((fx.sat && fx.sat >= 4) || (fx.pad && fx.pad >= 1) || (fx.risk && fx.risk <= -5)) {
+    spawnSparkleBurst(rect.left + rect.width * 0.5, Math.max(90, rect.top + 48));
+  } else if ((fx.risk && fx.risk >= 8) || (fx.sat && fx.sat <= -6)) {
+    triggerCrisisShake();
+  }
 }
+
+function spawnSparkleBurst(x, y, colors) {
+  const palette = colors || ['#fde047', '#38bdf8', '#4ade80', '#f472b6', '#ffffff'];
+  for (let i = 0; i < 14; i++) {
+    const p = document.createElement('div');
+    p.className = 'sparkleParticle';
+    const angle = (Math.PI * 2 * i) / 14 + (Math.random() * 0.35 - 0.175);
+    const dist = 42 + Math.random() * 58;
+    p.style.left = `${x}px`;
+    p.style.top = `${y}px`;
+    p.style.background = palette[i % palette.length];
+    p.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
+    p.style.setProperty('--ty', `${Math.sin(angle) * dist - 18}px`);
+    p.style.setProperty('--rot', `${(Math.random() * 260 - 130).toFixed(0)}deg`);
+    document.body.appendChild(p);
+    setTimeout(() => p.remove(), 760);
+  }
+}
+
+function triggerCrisisShake() {
+  document.body.classList.remove('crisisShakeAnim');
+  void document.body.offsetWidth;
+  document.body.classList.add('crisisShakeAnim');
+  setTimeout(() => document.body.classList.remove('crisisShakeAnim'), 460);
+}
+
+function triggerCardEnterAnim() {
+  const card = document.getElementById('eventCard');
+  if (!card) return;
+  card.classList.remove('cardEnterAnim');
+  void card.offsetWidth;
+  card.classList.add('cardEnterAnim');
+}
+
+function flashHudStat(el, isPositive) {
+  if (!el) return;
+  const cls = isPositive ? 'hudStatFlashUp' : 'hudStatFlashDown';
+  el.classList.remove('hudStatFlashUp', 'hudStatFlashDown');
+  void el.offsetWidth;
+  el.classList.add(cls);
+  setTimeout(() => el.classList.remove(cls), 540);
+}
+
+// Observe event card title/text swaps so every new card smoothly animates in
+(function installCardAnimObserver() {
+  let lastSig = '';
+  const attach = () => {
+    const card = document.getElementById('eventCard');
+    if (!card || card.__animObserved) return;
+    card.__animObserved = true;
+    const obs = new MutationObserver(() => {
+      const titleEl = card.querySelector('.eventTitle, h2, h3');
+      const sig = titleEl ? titleEl.textContent.trim().slice(0, 60) : '';
+      if (sig && sig !== lastSig) {
+        lastSig = sig;
+        triggerCardEnterAnim();
+      }
+    });
+    obs.observe(card, { childList: true, subtree: true });
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', attach);
+  else attach();
+})();
 
 function startQuickGame() {
   try {

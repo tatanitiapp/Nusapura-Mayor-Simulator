@@ -4185,7 +4185,7 @@ body.city-prosperous {
 
 @media (min-width: 820px) {
   .cityMapGrid {
-    grid-template-columns: 1.05fr 0.95fr;
+    grid-template-columns: 1.38fr 0.62fr;
     align-items: start;
   }
 }
@@ -4562,12 +4562,139 @@ body.city-prosperous {
   transform: scale(0.96);
 }
 
+/* =========================================================
+   PHASE 2: Card, Portrait, Map Pin & HUD Micro-Animations
+   ========================================================= */
+@keyframes cardEnterPop {
+  0% {
+    opacity: 0;
+    transform: translateY(18px) scale(0.975);
+    filter: blur(2px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
 
+#eventCard.cardEnterAnim {
+  animation: cardEnterPop 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
 
+@keyframes personaBreathe {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-2px) scale(1.018); }
+}
 
+.eventPersonaStage img,
+.eventPersonaStage svg,
+.personaAvatar {
+  animation: personaBreathe 3.8s ease-in-out infinite;
+  transform-origin: bottom center;
+  will-change: transform;
+}
 
+@keyframes pinPulseRing {
+  0% { box-shadow: 0 0 0 0 rgba(253, 224, 71, 0.7), 0 6px 16px rgba(0, 0, 0, 0.48); }
+  70% { box-shadow: 0 0 0 11px rgba(253, 224, 71, 0), 0 6px 16px rgba(0, 0, 0, 0.48); }
+  100% { box-shadow: 0 0 0 0 rgba(253, 224, 71, 0), 0 6px 16px rgba(0, 0, 0, 0.48); }
+}
 
+.mapPin.active {
+  animation: pinPulseRing 2.1s infinite;
+  z-index: 6;
+}
 
+.mapPin {
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.18s ease, background 0.18s ease;
+}
 
+.mapPin:hover {
+  transform: translate(-50%, -56%) scale(1.08);
+  z-index: 7;
+}
 
+#eventCard .choiceBtn,
+.choiceBtn {
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+}
 
+.choiceBtn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+}
+
+.choiceBtn:active {
+  transform: translateY(1px) scale(0.985);
+}
+
+@keyframes crisisShake {
+  0%, 100% { transform: translateX(0); }
+  18% { transform: translateX(-6px) rotate(-0.3deg); }
+  36% { transform: translateX(6px) rotate(0.3deg); }
+  54% { transform: translateX(-4px); }
+  72% { transform: translateX(4px); }
+  90% { transform: translateX(-1px); }
+}
+
+body.crisisShakeAnim #eventCard,
+.crisisShakeAnim {
+  animation: crisisShake 0.42s ease both;
+}
+
+@keyframes statFlashUp {
+  0% { transform: scale(1); filter: brightness(1); }
+  35% { transform: scale(1.13); filter: brightness(1.32); }
+  100% { transform: scale(1); filter: brightness(1); }
+}
+
+@keyframes statFlashDown {
+  0% { transform: scale(1); }
+  25% { transform: scale(0.93); color: #fda4af; }
+  60% { transform: scale(1.05); }
+  100% { transform: scale(1); }
+}
+
+.hudStatFlashUp {
+  animation: statFlashUp 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hudStatFlashDown {
+  animation: statFlashDown 0.48s ease;
+}
+
+@keyframes sparkleBurst {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--tx, 0px), var(--ty, -60px)) scale(0.35) rotate(var(--rot, 180deg));
+  }
+}
+
+.sparkleParticle {
+  position: fixed;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  pointer-events: none;
+  z-index: 9999;
+  animation: sparkleBurst 0.72s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #eventCard.cardEnterAnim,
+  .eventPersonaStage img,
+  .eventPersonaStage svg,
+  .personaAvatar,
+  .mapPin.active,
+  .crisisShakeAnim,
+  .hudStatFlashUp,
+  .hudStatFlashDown,
+  .sparkleParticle {
+    animation: none !important;
+  }
+}
