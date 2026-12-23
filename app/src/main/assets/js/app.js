@@ -6710,7 +6710,9 @@ function renderMayorSelectionScreen() {
       return `
         <div class="mayorCard ${isSel ? 'selected' : ''}" onclick="selectMayorCandidate('${m.id}')" data-mayor-id="${m.id}">
           <div class="mayorCardHead">
-            <div class="mayorAvatar">${m.avatar}</div>
+            <div class="mayorAvatar" style="overflow:hidden;padding:0;border-radius:14px;border:2px solid rgba(251,191,36,0.55);background:#0f172a;">
+              ${typeof LivingNPC !== 'undefined' && LivingNPC.getCandidatePortrait ? `<img src="${LivingNPC.getCandidatePortrait(m.id)}" alt="${m.name}" style="width:100%;height:100%;object-fit:cover;object-position:center 18%;display:block;" />` : m.avatar}
+            </div>
             <div style="flex:1;">
               <div class="mayorName">${m.name}</div>
               <div class="mayorTitle">${title}</div>
@@ -6721,6 +6723,7 @@ function renderMayorSelectionScreen() {
           <div style="font-size:11px;color:#93c5fd;font-weight:600;margin-bottom:5px;">📌 ${bg}</div>
           <div class="mayorDesc">${desc}</div>
           <div class="mayorBonus">✨ <b>${isEn ? 'Special Buff & Trait:' : 'Keunggulan & Trait Khusus:'}</b> ${bonus} <span style="display:block;margin-top:3px;color:#fef08a;font-weight:600;">⭐ ${trait}</span></div>
+          ${typeof LivingNPC !== 'undefined' && LivingNPC.getCandidateWeakness ? `<div style="margin-top:5px;padding:6px 9px;border-radius:8px;background:rgba(239,68,68,0.12);border:1px solid rgba(248,113,113,0.3);font-size:10.5px;color:#fecaca;line-height:1.35;"><b>⚠️ ${isEn ? 'Human Flaw:' : 'Sisi Manusiawi / Kelemahan:'}</b> ${isEn ? LivingNPC.getCandidateWeakness(m.id).en : LivingNPC.getCandidateWeakness(m.id).id}</div>` : ''}
           
           <!-- PERSONAL LIFE & FAMILY PROFILE PREVIEW -->
           <div style="margin-top:10px;padding:9px 11px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:10px;font-size:11px;line-height:1.45;">
@@ -6798,7 +6801,9 @@ function renderCandidateScreen() {
       return `
         <div class="viceCard ${isSel ? 'selected' : ''}" onclick="selectViceMayor('${v.id}')">
           <div class="viceCardHead">
-            <div class="viceAvatar">${v.avatar}</div>
+            <div class="viceAvatar" style="overflow:hidden;padding:0;border-radius:12px;border:2px solid rgba(45,212,191,0.55);background:#0f172a;">
+              ${typeof LivingNPC !== 'undefined' && LivingNPC.getVicePortrait ? `<img src="${LivingNPC.getVicePortrait(v.id)}" alt="${v.name}" style="width:100%;height:100%;object-fit:cover;object-position:center 18%;display:block;" />` : v.avatar}
+            </div>
             <div style="flex:1;">
               <div class="viceName">${v.name}</div>
               <div class="viceTitle">${title}</div>
@@ -7163,6 +7168,7 @@ function renderCampaignScreen() {
         <div style="background:rgba(127,29,29,0.28);border:1px solid rgba(248,113,113,0.4);border-left:3px solid #ef4444;border-radius:10px;padding:8px 11px;margin-bottom:10px;font-size:11.5px;color:#fecaca;font-style:italic;">
           🎤 <b style="font-style:normal;color:#fca5a5;">${oppShortName}:</b> ${rivalQuote}
         </div>
+        ${typeof LivingNPC !== 'undefined' && LivingNPC.buildCampaignAttackHtml ? LivingNPC.buildCampaignAttackHtml(oppShortName) : ''}
         <div class="eventHeader">
           <div class="eventIcon">${rawEv.icon}</div>
           <div>
@@ -12486,44 +12492,6 @@ function runQuickLifeMoment(kind) {
   l.journal = l.journal.slice(0, 18);
   renderLifeModal();
 }
-
-window.getLeadershipStyleBadge = getLeadershipStyleBadge;
-window.getSidakLeft = getSidakLeft;
-window.getLifeMomentsLeft = getLifeMomentsLeft;
-window.getDistrictElectionBonus = getDistrictElectionBonus;
-
-function runQuickCampaignAction(kind) {
-  if (!state || !state.camp) return;
-  const camp = state.camp;
-  if (camp.lastTacticDay === camp.day) return;
-  if (kind === 'blusukan') {
-    camp.elek = Math.min(92, Math.round((camp.elek + 1.8) * 10) / 10);
-    camp.oppElek = Math.max(8, Math.round((camp.oppElek - 0.6) * 10) / 10);
-    camp.lastTacticDay = camp.day;
-    if (typeof AudioManager !== 'undefined') AudioManager.playSfx('sfx_tepuk_tangan');
-    if (typeof showToast === 'function') showToast('🔥 Blusukan pasar disambut hangat! (+1.8% Elektabilitas)');
-  } else if (kind === 'ads') {
-    if ((camp.funds || 0) < 0.5) {
-      if (typeof showToast === 'function') showToast('⚠️ Dana kampanye tidak cukup (butuh Rp 0.5 M)!');
-      return;
-    }
-    camp.funds = Math.round((camp.funds - 0.5) * 10) / 10;
-    camp.elek = Math.min(92, Math.round((camp.elek + 3.5) * 10) / 10);
-    camp.oppElek = Math.max(8, Math.round((camp.oppElek - 1.0) * 10) / 10);
-    camp.lastTacticDay = camp.day;
-    if (typeof AudioManager !== 'undefined') AudioManager.playSfx('sfx_kas');
-    if (typeof showToast === 'function') showToast('📺 Iklan TV & medsos viral! (+3.5% Elektabilitas, -Rp 0.5 M)');
-  }
-  renderCampaignScreen();
-}
-
-window.runQuickCampaignAction = runQuickCampaignAction;
-window.runQuickLifeMoment = runQuickLifeMoment;
-window.buildAnnualMissionsStripHtml = buildAnnualMissionsStripHtml;
-window.buildCliffhangerStripHtml = buildCliffhangerStripHtml;
-window.buildCharacterMemoryQuote = buildCharacterMemoryQuote;
-window.recordRetentionStateFromChoice = recordRetentionStateFromChoice;
-window.evaluateAnnualMissions = evaluateAnnualMissions;
 
 window.getLeadershipStyleBadge = getLeadershipStyleBadge;
 window.getSidakLeft = getSidakLeft;

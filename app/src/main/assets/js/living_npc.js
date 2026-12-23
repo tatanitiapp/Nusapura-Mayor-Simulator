@@ -1,14 +1,16 @@
 /**
- * Living NPC Engine for Walikota Simulator (Nusapura)
+ * Living NPC & Soul Engine for Walikota Simulator (Nusapura)
  * Modules:
- * 1. Consistent Illustrated Portrait Resolver (6 editorial portraits, mood-graded)
- * 2. Drama Segitiga & Incoming Chat/Memo Notifications with quick replies
- * 3. 2-3 Round Confrontation / Negotiation Modal with live patience meter
- * 4. Mini-Newspaper Rhythm Recap ("Kilas Balik Kota") on period changes
+ * 1. Consistent Illustrated Portraits (6 NPC + 5 Mayoral Candidates + 4 Vice-Mayoral Running Mates)
+ * 2. Candidate Human Weaknesses & Dynamic Difficulty Escalation Profile
+ * 3. Drama Segitiga, Incoming Reactive Memos & "Jejak Manusia" Citizen Echoes
+ * 4. 2-Round NPC Confrontation Modal with live patience meter
+ * 5. Personalized Campaign Rival Attacks + Interactive Mini Debate
+ * 6. 4-Act Story Arc Banner & Mini-Newspaper ("WARTA NUSAPURA")
  */
 
 const LivingNPC = (function () {
-  const VER = '20261223';
+  const VER = '20261223c';
 
   const PORTRAITS = {
     walikota: `images/portraits/walikota.jpg?v=${VER}`,
@@ -19,6 +21,75 @@ const LivingNPC = (function () {
     aktivis:  `images/portraits/aktivis.jpg?v=${VER}`
   };
 
+  const CAND_PORTRAITS = {
+    ardhan: `images/portraits/cand_ardhan.jpg?v=${VER}`,
+    dian:   `images/portraits/cand_dian.jpg?v=${VER}`,
+    tari:   `images/portraits/cand_tari.jpg?v=${VER}`,
+    hendra: `images/portraits/cand_hendra.jpg?v=${VER}`,
+    farhan: `images/portraits/cand_farhan.jpg?v=${VER}`
+  };
+
+  const VICE_PORTRAITS = {
+    syarifuddin:   `images/portraits/vice_bambang.jpg?v=${VER}`,
+    dr_anindya:    `images/portraits/vice_laksmi.jpg?v=${VER}`,
+    hendra_wijaya: `images/portraits/vice_dr_sutrisno.jpg?v=${VER}`,
+    kh_mansyur:    `images/portraits/vice_agus_mulyana.jpg?v=${VER}`
+  };
+
+  const CAND_WEAKNESSES = {
+    ardhan: {
+      id: 'Perfeksionis tata kota — kerap lambat berkompromi dengan fraksi politik.',
+      en: 'Urban perfectionist — slow to compromise with council factions.',
+      attackId: 'Rencana tata kota Ardhan cantik di kertas, tapi banjir masih masuk ke rumah warga tiap hujan deras!',
+      attackEn: 'Ardhan’s masterplans look great on paper, yet floods still hit homes every heavy rain!'
+    },
+    dian: {
+      id: 'Terlalu disiplin fiskal — rawan dianggap kurang peka saat warga butuh subsidi cepat.',
+      en: 'Strict fiscal hawk — risks appearing cold when families need quick relief.',
+      attackId: 'Bu Dian sibuk menyeimbangkan tabel APBD, sementara harga beras dan cabai di pasar terus mencekik ibu-ibu!',
+      attackEn: 'Dian obsesses over balance sheets while rice and chili prices squeeze households!'
+    },
+    tari: {
+      id: 'Keras pada aturan hukum — birokrasi dan investor kadang merasa terintimidasi.',
+      en: 'Unbending legalist — bureaucrats and investors sometimes feel intimidated.',
+      attackId: 'Terlalu banyak meja diancam pasal hukum oleh Bu Tari sampai proyek dan izin usaha jalan di tempat!',
+      attackEn: 'Too many legal threats under Tari have slowed permits and local projects to a crawl!'
+    },
+    hendra: {
+      id: 'Terlalu fokus solusi digital — warga lansia dan pasar tradisional kerap tertinggal.',
+      en: 'Digital-first mindset — seniors and traditional markets risk being left behind.',
+      attackId: 'Kota tidak cukup dibangun dengan aplikasi keren ala Hendra. Warga butuh jalan mulus dan lapangan kerja nyata!',
+      attackEn: 'A city cannot run on flashy apps alone. Citizens need smooth roads and real jobs!'
+    },
+    farhan: {
+      id: 'Berhati lembut pada isu sosial — sering tergoda belanja berlebih demi menolong warga.',
+      en: 'Deeply empathetic — tempted to overspend to help vulnerable citizens.',
+      attackId: 'Niat baik dr. Farhan patut diapresiasi, tapi kalau APBD terus terkuras, siapa yang bayar utang kota tahun depan?',
+      attackEn: 'Dr. Farhan’s empathy is admirable, but who pays the city’s deficit next year?'
+    }
+  };
+
+  const DIFFICULTY_PROFILES = {
+    easy:    { label: 'Ramah Cerita', dprdAggression: 0.7, memoFreq: 0.45, rivalAtkPenalty: -0.6, labelEn: 'Story Mode' },
+    normal:  { label: 'Seimbang', dprdAggression: 1.0, memoFreq: 0.65, rivalAtkPenalty: -1.1, labelEn: 'Balanced' },
+    hard:    { label: 'Ketat', dprdAggression: 1.35, memoFreq: 0.85, rivalAtkPenalty: -1.8, labelEn: 'Tough' },
+    extreme: { label: 'Ganas', dprdAggression: 1.65, memoFreq: 1.0, rivalAtkPenalty: -2.4, labelEn: 'Brutal' }
+  };
+
+  const STORY_ARCS = [
+    { act: 1, title: 'Babak I: Uji Stabilitas & Kepercayaan', titleEn: 'Act I: Trial of Trust', theme: 'Buktikan Anda bukan sekadar janji kampanye.', themeEn: 'Prove you are more than campaign slogans.', color: '#38bdf8' },
+    { act: 2, title: 'Babak II: Dilema Pembangunan vs Warga', titleEn: 'Act II: Growth vs People', theme: 'Setiap proyek besar selalu meminta pengorbanan.', themeEn: 'Every major project carries a human cost.', color: '#fbbf24' },
+    { act: 3, title: 'Babak III: Tekanan Politik & Integritas', titleEn: 'Act III: Pressure & Integrity', theme: 'Parlemen, modal, dan suara jalanan mulai menguji Anda.', themeEn: 'Council, capital, and the streets test your spine.', color: '#f87171' },
+    { act: 4, title: 'Babak IV: Warisan & Pertarungan Pilkada', titleEn: 'Act IV: Legacy & Re-election', theme: 'Warga mengingat siapa Anda di saat paling sulit.', themeEn: 'Citizens remember who you were when it mattered.', color: '#4ade80' }
+  ];
+
+  const CITIZEN_ECHOES = [
+    { name: 'Bu Siti', role: 'Pedagang Pasar Sentral', key: 'aktivis', good: 'Terima kasih Walikota, lapak kami sekarang lebih rapi dan ramai pembeli.', bad: 'Pak/Bu Wali, pembeli makin sepi sejak biaya pasar naik. Tolong ingat kami.' },
+    { name: 'Pak Joko', role: 'Pengemudi Angkot', key: 'wakil', good: 'Jalanan mulai halus, tarikan hari ini lumayan buat bayar sekolah anak.', bad: 'Macet dan banjir makin parah di jalur timur. Kami cuma butuh kepastian.' },
+    { name: 'Raka Pratama', role: 'Mahasiswa Beasiswa', key: 'sekda', good: 'Program bantuan pendidikan sangat membantu keluarga saya bertahan semester ini.', bad: 'Banyak teman saya cemas beasiswa dipangkas demi proyek besar kota.' },
+    { name: 'Bu Dewi', role: 'Kader Posyandu', key: 'aktivis', good: 'Alat kesehatan puskesmas keliling sudah turun. Ibu-ibu di kampung senang sekali.', bad: 'Antrean layanan kesehatan makin panjang, kami butuh tambahan tenaga medis.' }
+  ];
+
   const NPC_META = {
     wakil:    { name: 'Wakil Walikota', role: 'Rekan Koalisi & Lapangan', color: '#2dd4bf' },
     dprd:     { name: 'Ketua DPRD', role: 'Pimpinan Parlemen Kota', color: '#f87171' },
@@ -28,7 +99,6 @@ const LivingNPC = (function () {
     walikota: { name: 'Walikota', role: 'Kepala Daerah Nusapura', color: '#fde047' }
   };
 
-  // Triangle rivalry map: pleasing X provokes Y
   const RIVAL_MAP = {
     investor: 'aktivis',
     aktivis:  'investor',
@@ -41,6 +111,39 @@ const LivingNPC = (function () {
   let lastMemoTurn = -1;
   let activeConfrontation = null;
   let lastPaperYear = null;
+  let debateDoneCamp = false;
+
+  function getGameState() {
+    return (typeof state !== 'undefined' && state) ? state : null;
+  }
+
+  function isEnglish() {
+    const s = getGameState();
+    return !!(s && s.lang === 'en');
+  }
+
+  function getDifficultyProfile() {
+    const s = getGameState();
+    const k = (s && s.selectedDiff) ? s.selectedDiff : 'normal';
+    return DIFFICULTY_PROFILES[k] || DIFFICULTY_PROFILES.normal;
+  }
+
+  function getCandidatePortrait(id) {
+    return CAND_PORTRAITS[id] || PORTRAITS.walikota;
+  }
+
+  function getVicePortrait(id) {
+    return VICE_PORTRAITS[id] || PORTRAITS.wakil;
+  }
+
+  function getCandidateWeakness(id) {
+    return CAND_WEAKNESSES[id] || CAND_WEAKNESSES.ardhan;
+  }
+
+  function getStoryArc(year) {
+    const y = Math.max(1, Math.min(4, Math.round(year || 1)));
+    return STORY_ARCS[y - 1] || STORY_ARCS[0];
+  }
 
   function resolveKey(actorKey, hintText) {
     const k = String(actorKey || '').toLowerCase();
@@ -55,8 +158,15 @@ const LivingNPC = (function () {
   }
 
   function getPortraitSrc(actorKey, hintText) {
-    if (actorKey === 'walikota') return PORTRAITS.walikota;
-    return PORTRAITS[resolveKey(actorKey, hintText)] || PORTRAITS.sekda;
+    const s = getGameState();
+    if (actorKey === 'walikota') {
+      return getCandidatePortrait(s && s.selectedMayor ? s.selectedMayor : 'ardhan');
+    }
+    const key = resolveKey(actorKey, hintText);
+    if (key === 'wakil' && s && s.selectedViceMayor) {
+      return getVicePortrait(s.selectedViceMayor);
+    }
+    return PORTRAITS[key] || PORTRAITS.sekda;
   }
 
   function getMoodClass(rel) {
@@ -65,16 +175,6 @@ const LivingNPC = (function () {
     return 'mood-neutral';
   }
 
-  function getGameState() {
-    return (typeof state !== 'undefined' && state) ? state : null;
-  }
-
-  function isEnglish() {
-    const s = getGameState();
-    return !!(s && s.lang === 'en');
-  }
-
-  // Adjust actor relation safely if state.actors exists
   function nudgeActor(key, delta) {
     const s = getGameState();
     if (!s || !s.actors) return;
@@ -94,7 +194,7 @@ const LivingNPC = (function () {
   }
 
   // =========================================================
-  // STAGE 2: INCOMING CHAT / MEMO NOTIFICATIONS + QUICK REPLY
+  // INCOMING MEMO / CITIZEN ECHOES
   // =========================================================
   function showIncomingMemo(cfg) {
     const existing = document.getElementById('livingMemoToast');
@@ -103,7 +203,7 @@ const LivingNPC = (function () {
 
     const key = resolveKey(cfg.senderKey, cfg.senderName);
     const meta = NPC_META[key] || NPC_META.wakil;
-    const portrait = PORTRAITS[key] || PORTRAITS.wakil;
+    const portrait = cfg.portrait || getPortraitSrc(key, cfg.senderName);
     const en = isEnglish();
 
     const wrap = document.createElement('div');
@@ -118,7 +218,7 @@ const LivingNPC = (function () {
 
     wrap.innerHTML = `
       <div class="livingMemoHeader">
-        <img src="${portrait}" alt="${meta.name}" class="livingMemoAvatar" />
+        <img src="${portrait}" alt="${cfg.senderName || meta.name}" class="livingMemoAvatar" />
         <div class="livingMemoMeta">
           <div class="livingMemoSender">${cfg.senderName || meta.name}</div>
           <div class="livingMemoTime">${cfg.tag || (en ? 'Incoming Memo • just now' : 'Pesan Masuk • baru saja')}</div>
@@ -132,12 +232,10 @@ const LivingNPC = (function () {
     `;
 
     document.body.appendChild(wrap);
-
     const dismiss = () => {
       wrap.classList.add('closing');
       setTimeout(() => wrap.remove(), 260);
     };
-
     wrap.querySelector('.livingMemoClose').onclick = dismiss;
     wrap.querySelectorAll('.livingMemoReplyBtn').forEach((btn) => {
       btn.onclick = () => {
@@ -156,7 +254,7 @@ const LivingNPC = (function () {
     });
 
     if (typeof AudioManager !== 'undefined' && AudioManager.playSfx) AudioManager.playSfx('default');
-    memoTimer = setTimeout(dismiss, 11000);
+    memoTimer = setTimeout(dismiss, 11500);
   }
 
   function onDecision(choice, ev) {
@@ -165,53 +263,76 @@ const LivingNPC = (function () {
     const turn = s.turn || 0;
     if (turn === lastMemoTurn) return;
 
+    const diff = getDifficultyProfile();
     const fx = choice.fx || {};
+    const en = isEnglish();
+
+    // Difficulty escalation: harder modes create extra political friction on risky choices
+    if (fx.risk && fx.risk >= 5 && diff.dprdAggression > 1.1) {
+      nudgeActor('dprd', -Math.round(diff.dprdAggression));
+    }
+
+    const severe = (fx.risk && fx.risk >= 5) || (fx.sat && fx.sat <= -4) || (fx.apbd && Math.abs(fx.apbd) >= 0.4);
+    if (!severe && Math.random() > diff.memoFreq) return;
+
+    lastMemoTurn = turn;
+
+    // Every 3rd memo becomes a heartfelt "Jejak Manusia" Citizen Echo!
+    if (turn > 0 && turn % 3 === 0) {
+      const echo = CITIZEN_ECHOES[turn % CITIZEN_ECHOES.length];
+      const happy = (s.sat || 60) >= 62;
+      setTimeout(() => {
+        showIncomingMemo({
+          senderKey: echo.key,
+          senderName: `${echo.name} (${echo.role})`,
+          tag: en ? 'Citizen Voice • Jejak Manusia' : 'Suara Warga • Jejak Manusia',
+          accent: happy ? '#4ade80' : '#f87171',
+          text: happy ? echo.good : echo.bad,
+          replies: [
+            { label: en ? 'Promise Care' : 'Saya Perjuangkan', delta: 2, replyToast: en ? 'Thank you for remembering us.' : 'Terima kasih masih mengingat kami.' },
+            { label: en ? 'Ask Patience' : 'Mohon Bersabar', delta: 0, replyToast: en ? 'We will keep hoping.' : 'Baik, kami tetap berharap.' }
+          ]
+        });
+      }, 650);
+      return;
+    }
+
     const actorHint = (ev && (ev.actor || ev.category || ev.title)) || '';
     const primaryKey = resolveKey(ev && ev.actor, actorHint);
     const rivalKey = RIVAL_MAP[primaryKey] || 'dprd';
-    const en = isEnglish();
-
-    // Strong economic / risky decision triggers dramatic rival reaction
-    const severe = (fx.risk && fx.risk >= 5) || (fx.sat && fx.sat <= -4) || (fx.apbd && Math.abs(fx.apbd) >= 0.4);
-    const showChance = severe || (turn % 2 === 1);
-    if (!showChance) return;
-
-    lastMemoTurn = turn;
     const evTitle = (ev && ev.title ? String(ev.title).slice(0, 42) : (en ? 'your last policy' : 'keputusan tadi'));
 
     const templates = {
       dprd: [
-        en ? `Council members are whispering about "${evTitle}". Do not bypass us next time.` : `Fraksi mulai ramai soal "${evTitle}". Jangan kaget kalau rapat banggar memanas.`,
-        en ? `Your move on "${evTitle}" raised eyebrows in parliament.` : `Langkah soal "${evTitle}" bikin ruang fraksi ramai. Pastikan angkanya rapi.`
+        en ? `Council factions reacted sharply to "${evTitle}".` : `Fraksi mulai memanas soal "${evTitle}". Siapkan jawaban sebelum rapat banggar.`,
+        en ? `Parliament expects transparency on "${evTitle}".` : `Ruang fraksi ramai membahas "${evTitle}". Pastikan angka APBD tetap rapi.`
       ],
       aktivis: [
-        en ? `The streets are reacting to "${evTitle}". Citizens expect transparency.` : `Warga mulai bergerak merespons "${evTitle}". Kami menunggu kejelasan Anda.`,
-        en ? `We heard what happened with "${evTitle}". Don't sacrifice ordinary people.` : `Kabar soal "${evTitle}" sudah sampai ke lapangan. Jangan korbankan warga kecil.`
+        en ? `Citizens are watching "${evTitle}" closely.` : `Warga mulai bergerak merespons "${evTitle}". Kami menunggu bukti nyata.`,
+        en ? `Do not sacrifice ordinary people over "${evTitle}".` : `Kabar soal "${evTitle}" sudah sampai ke lapangan. Jangan korbankan warga kecil.`
       ],
       investor: [
-        en ? `Investors noted "${evTitle}". Predictability keeps capital in Nusapura.` : `Pasar membaca sinyal "${evTitle}". Kepastian aturan penting agar modal tak kabur.`,
-        en ? `Regarding "${evTitle}" — my partners are waiting for your next signal.` : `Terkait "${evTitle}", para mitra usaha sedang menunggu arah kebijakan Anda berikutnya.`
+        en ? `Investors noted "${evTitle}". Keep rules predictable.` : `Pasar membaca sinyal "${evTitle}". Kepastian aturan penting agar modal tak kabur.`,
+        en ? `My partners are awaiting your next move after "${evTitle}".` : `Mitra usaha sedang menanti arah kebijakan Anda setelah "${evTitle}".`
       ],
       wakil: [
-        en ? `Heads up, Mayor — I just calmed down residents after "${evTitle}".` : `Siap lapor, saya baru saja meredam warga usai keputusan "${evTitle}".`,
-        en ? `Solid call on "${evTitle}". I'll back you up in tomorrow's field visit.` : `Langkah soal "${evTitle}" cukup berani. Besok saya bantu kawal di lapangan.`
+        en ? `I just calmed residents after "${evTitle}".` : `Siap lapor, saya baru saja meredam warga usai keputusan "${evTitle}".`,
+        en ? `Solid call on "${evTitle}". I will back you up tomorrow.` : `Langkah soal "${evTitle}" cukup berani. Besok saya bantu kawal di lapangan.`
       ],
       sekda: [
-        en ? `Reminder: "${evTitle}" shifts our quarterly fiscal buffer. Keep an eye on APBD.` : `Catatan cepat: "${evTitle}" ikut menggeser ruang fiskal kuartal ini. Jaga APBD tetap aman.`,
-        en ? `Audit trail for "${evTitle}" has been logged by BPKAD.` : `Berkas administrasi "${evTitle}" sudah dicatat BPKAD. Aman bila disiplin.`
+        en ? `"${evTitle}" shifted our fiscal buffer.` : `Catatan cepat: "${evTitle}" ikut menggeser ruang fiskal kuartal ini.`,
+        en ? `Audit trail for "${evTitle}" is logged cleanly.` : `Berkas administrasi "${evTitle}" sudah dicatat BPKAD.`
       ]
     };
 
     const list = templates[rivalKey] || templates.wakil;
-    const text = list[turn % list.length];
-
     setTimeout(() => {
       showIncomingMemo({
         senderKey: rivalKey,
         senderName: NPC_META[rivalKey].name,
-        tag: en ? 'Reactive Memo • just now' : 'Reaksi Cepat • baru saja',
+        tag: en ? `Reactive Memo • ${diff.labelEn}` : `Reaksi Cepat • Mode ${diff.label}`,
         accent: NPC_META[rivalKey].color,
-        text,
+        text: list[turn % list.length],
         replies: [
           { label: en ? 'Open Dialogue' : 'Ajak Bicara', delta: 2, replyToast: en ? 'Appreciated — let us meet.' : 'Terima kasih, nanti kita bahas langsung.' },
           { label: en ? 'Stand Firm' : 'Jalan Terus', delta: -1, replyToast: en ? 'Understood. We will watch.' : 'Baik, kami akan tetap memantau.' }
@@ -221,7 +342,105 @@ const LivingNPC = (function () {
   }
 
   // =========================================================
-  // STAGE 3: 2-3 ROUND NEGOTIATION / CONFRONTATION MODAL
+  // CAMPAIGN PERSONALIZATION & MINI DEBATE
+  // =========================================================
+  function buildCampaignAttackHtml(oppName) {
+    const s = getGameState();
+    const en = isEnglish();
+    const candId = (s && s.selectedMayor) ? s.selectedMayor : 'ardhan';
+    const w = getCandidateWeakness(candId);
+    const diff = getDifficultyProfile();
+    const atk = en ? w.attackEn : w.attackId;
+    return `
+      <div class="livingCampAttackBox">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;">
+          <span style="font-size:10.5px;font-weight:900;color:#fca5a5;">🎯 ${en ? `PERSONAL ATTACK • ${oppName}` : `SERANGAN PERSONAL • ${oppName}`}</span>
+          <span style="font-size:10px;padding:2px 7px;border-radius:999px;background:rgba(239,68,68,0.2);color:#fecaca;font-weight:800;">${en ? diff.labelEn : diff.label}</span>
+        </div>
+        <div style="font-size:12px;color:#fee2e2;font-style:italic;line-height:1.4;">"${atk}"</div>
+        <button type="button" class="livingDebateTriggerBtn" ${debateDoneCamp ? 'disabled' : ''} onclick="LivingNPC.openMiniDebate()">
+          ${debateDoneCamp ? (en ? '✓ Live Debate Finished' : '✓ Debat Mini Selesai') : (en ? '🎙️ Answer in Live Debate →' : '🎙️ Balas di Debat Mini Pilkada →')}
+        </button>
+      </div>
+    `;
+  }
+
+  function openMiniDebate() {
+    const s = getGameState();
+    const en = isEnglish();
+    const candId = (s && s.selectedMayor) ? s.selectedMayor : 'ardhan';
+    const w = getCandidateWeakness(candId);
+    const mayorPort = getCandidatePortrait(candId);
+    const diff = getDifficultyProfile();
+
+    let modal = document.getElementById('livingDebateModal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'livingDebateModal';
+      modal.className = 'modalOverlay';
+      modal.style.zIndex = '3920';
+      document.body.appendChild(modal);
+    }
+
+    modal.style.display = 'flex';
+    modal.innerHTML = `
+      <div class="modalBox livingConfBox" role="dialog" aria-modal="true">
+        <div class="livingConfTop">
+          <div style="display:flex;align-items:center;gap:12px;">
+            <img src="${mayorPort}" alt="Candidate" class="livingConfPortrait" style="border-color:#38bdf8;" />
+            <div>
+              <div style="font-size:10px;font-weight:900;letter-spacing:1px;color:#38bdf8;">${en ? 'LIVE PILKADA DEBATE' : 'DEBAT TERBUKA PILKADA'}</div>
+              <h2 style="margin:2px 0;font-size:17px;color:#f8fafc;">${en ? 'Respond to Rival Attack!' : 'Jawab Serangan Rival!'}</h2>
+              <div style="font-size:11.5px;color:#94a3b8;">${en ? 'Mode:' : 'Tekanan:'} <b>${en ? diff.labelEn : diff.label}</b></div>
+            </div>
+          </div>
+          <button class="closeX" type="button" onclick="document.getElementById('livingDebateModal').style.display='none'" style="position:static;transform:none;">✕</button>
+        </div>
+        <div class="livingConfQuote" style="border-left-color:#ef4444;">"${en ? w.attackEn : w.attackId}"</div>
+        <div class="livingConfChoices">
+          <button type="button" class="livingConfOptBtn" onclick="LivingNPC.resolveMiniDebate(3.8)">
+            <span class="livingConfTone">📊 ${en ? 'Data & Track Record (+3.8%)' : 'Patahkan dengan Data (+3.8%)'}</span>
+            <span class="livingConfText">${en ? 'Acknowledge the concern, present concrete budget timeline & measurable target.' : 'Akui masalahnya secara jujur, lalu paparkan target waktu & angka konkret di depan pemirsa.'}</span>
+          </button>
+          <button type="button" class="livingConfOptBtn" onclick="LivingNPC.resolveMiniDebate(2.4)">
+            <span class="livingConfTone">❤️ ${en ? 'Human Empathy (+2.4%)' : 'Sentuh Hati Warga (+2.4%)'}</span>
+            <span class="livingConfText">${en ? 'Promise to walk directly into neighborhoods and listen without barriers.' : 'Tegaskan Anda hadir bukan untuk pencitraan, melainkan mendengar langsung keluhan warga kecil.'}</span>
+          </button>
+          <button type="button" class="livingConfOptBtn" onclick="LivingNPC.resolveMiniDebate(${diff.rivalAtkPenalty})">
+            <span class="livingConfTone">⚡ ${en ? 'Sharp Counter-Attack (High Risk)' : 'Serang Balik Emosional (Berisiko)'}</span>
+            <span class="livingConfText">${en ? 'Attack the rival personally — can backfire under scrutiny!' : 'Balik menyerang lawan secara pribadi — berisiko bikin pemilih mengambang ilfil!'}</span>
+          </button>
+        </div>
+      </div>
+    `;
+  }
+
+  function resolveMiniDebate(delta) {
+    const s = getGameState();
+    const modal = document.getElementById('livingDebateModal');
+    if (modal) modal.style.display = 'none';
+    debateDoneCamp = true;
+    if (s && s.camp) {
+      s.camp.elek = Math.max(5, Math.min(95, (s.camp.elek || 50) + delta));
+    }
+    if (typeof AudioManager !== 'undefined' && AudioManager.playSfx) {
+      AudioManager.playSfx(delta > 0 ? 'sfx_tepuk_tangan' : 'sfx_protes');
+    }
+    if (delta > 0 && typeof spawnSparkleBurst === 'function') {
+      spawnSparkleBurst(window.innerWidth * 0.5, window.innerHeight * 0.38);
+    } else if (delta < 0 && typeof triggerCrisisShake === 'function') {
+      triggerCrisisShake();
+    }
+    if (typeof showToast === 'function') {
+      showToast(delta > 0
+        ? `🎙️ Jawaban debat memukau! Elektabilitas ${delta > 0 ? '+' : ''}${delta.toFixed(1)}%`
+        : `⚠️ Serangan balik jadi bumerang! Elektabilitas ${delta.toFixed(1)}%`);
+    }
+    if (typeof renderCampaignScreen === 'function') renderCampaignScreen();
+  }
+
+  // =========================================================
+  // 2-ROUND CONFRONTATION MODAL
   // =========================================================
   const CONFRONTATIONS = {
     dprd: {
@@ -256,9 +475,9 @@ const LivingNPC = (function () {
           line: 'Kami siap mengucurkan modal besar di Cakrawala, tapi perizinan masih lambat dan aturan lingkungan terlalu ketat.',
           lineEn: 'We are ready to invest heavily in Cakrawala, but permits are slow and green rules feel strict.',
           opts: [
-            { tone: '🔥 Tegas', toneEn: '🔥 Firm', text: 'Standar lingkungan tidak bisa ditawar. Yang bisa saya percepat hanya izin digital.', textEn: 'Green standards are non-negotiable. I will only speed up digital permits.', meter: 15, reply: 'Keras, tapi jelas. Investor lebih suka aturan pasti daripada janji abu-abu.', replyEn: 'Tough, but clear. Capital prefers certainty.' },
+            { tone: '🔥 Tegas', toneEn: '🔥 Firm', text: 'Standar lingkungan tidak bisa ditawar. Yang bisa saya percepat hanya izin digital.', textEn: 'Green standards are non-negotiable. I will only speed up digital permits.', meter: 15, reply: 'Keras, tapi jelas. Investor lebih suka aturan pasti.', replyEn: 'Tough, but clear. Capital prefers certainty.' },
             { tone: '🤝 Kompromi', toneEn: '🤝 Compromise', text: 'Kami beri insentif pajak 2 tahun dengan syarat 60% tenaga kerja warga lokal.', textEn: 'We offer a 2-year tax break if 60% of jobs go to local residents.', meter: 22, reply: 'Tawaran yang adil! Itu cocok untuk citra perusahaan kami juga.', replyEn: 'Fair deal! That works for our brand too.' },
-            { tone: '🧠 Diplomatis', toneEn: '🧠 Diplomatic', text: 'Mari kita bentuk desk investasi khusus agar proyek berjalan bertahap dan aman.', textEn: 'Let us form a joint investment desk to roll out safely in phases.', meter: 18, reply: 'Langkah terukur. Rekan saya di konsorsium akan senang mendengarnya.', replyEn: 'Measured move. My partners will like that.' }
+            { tone: '🧠 Diplomatis', toneEn: '🧠 Diplomatic', text: 'Mari kita bentuk desk investasi khusus agar proyek berjalan bertahap dan aman.', textEn: 'Let us form a joint investment desk to roll out safely in phases.', meter: 18, reply: 'Langkah terukur. Rekan saya akan senang mendengarnya.', replyEn: 'Measured move. My partners will like that.' }
           ]
         },
         {
@@ -300,8 +519,7 @@ const LivingNPC = (function () {
 
   function openConfrontation(actorKey) {
     const key = CONFRONTATIONS[actorKey] ? actorKey : (['dprd', 'investor', 'aktivis'][Math.floor(Math.random() * 3)]);
-    const data = CONFRONTATIONS[key];
-    activeConfrontation = { key, data, round: 0, meter: 42, lastReply: '' };
+    activeConfrontation = { key, data: CONFRONTATIONS[key], round: 0, meter: 42, lastReply: '' };
     renderConfrontationModal();
   }
 
@@ -322,7 +540,6 @@ const LivingNPC = (function () {
     const portrait = PORTRAITS[key];
     const done = round >= data.rounds.length;
     const r = !done ? data.rounds[round] : null;
-
     const moodLabel = meter >= 75 ? (en ? 'Convinced' : 'Luluh') : (meter >= 55 ? (en ? 'Open' : 'Terbuka') : (meter >= 38 ? (en ? 'Guarded' : 'Waspada') : (en ? 'Hostile' : 'Tegang')));
     const moodColor = meter >= 70 ? '#4ade80' : (meter >= 48 ? '#fbbf24' : '#f87171');
 
@@ -340,21 +557,15 @@ const LivingNPC = (function () {
           </div>
           <button class="closeX" type="button" onclick="LivingNPC.closeConfrontation()" style="position:static;transform:none;">✕</button>
         </div>
-
-        <div class="livingConfMeterWrap">
-          <div class="livingConfMeterBar" style="width:${Math.max(4, Math.min(100, meter))}%;background:${moodColor};"></div>
-        </div>
-
+        <div class="livingConfMeterWrap"><div class="livingConfMeterBar" style="width:${Math.max(4, Math.min(100, meter))}%;background:${moodColor};"></div></div>
         ${done ? `
           <div class="livingConfQuote" style="border-left-color:${moodColor};">
             ${lastReply ? `<b>"${lastReply}"</b><br/><br/>` : ''}
             ${meter >= 70
-              ? (en ? '🎉 <b>Strategic Breakthrough!</b> You won the room (+3% Approval, +0.15T APBD, +8 Relation).' : '🎉 <b>Kesepakatan Strategis!</b> Anda berhasil memenangkan ruangan (+3% Kepuasan, +0.15T APBD, +8 Relasi).')
-              : (en ? '🤝 <b>Cold Compromise.</b> Tensions cooled slightly (+1% Approval, +4 Relation).' : '🤝 <b>Kompromi Dingin.</b> Ketegangan mereda sebagian (+1% Kepuasan, +4 Relasi).')}
+              ? (en ? '🎉 <b>Strategic Breakthrough!</b> (+3% Approval, +0.15T APBD, +8 Relation).' : '🎉 <b>Kesepakatan Strategis!</b> (+3% Kepuasan, +0.15T APBD, +8 Relasi).')
+              : (en ? '🤝 <b>Cold Compromise.</b> (+1% Approval, +4 Relation).' : '🤝 <b>Kompromi Dingin.</b> (+1% Kepuasan, +4 Relasi).')}
           </div>
-          <button type="button" class="primaryBtn" style="width:100%;margin-top:12px;" onclick="LivingNPC.finishConfrontation()">
-            ${en ? 'Seal Agreement & Return →' : 'Tutup Sesi & Lanjut Memimpin →'}
-          </button>
+          <button type="button" class="primaryBtn" style="width:100%;margin-top:12px;" onclick="LivingNPC.finishConfrontation()">${en ? 'Seal Agreement & Return →' : 'Tutup Sesi & Lanjut Memimpin →'}</button>
         ` : `
           ${lastReply ? `<div style="font-size:12px;color:#fde68a;margin-bottom:8px;padding:7px 10px;border-radius:10px;background:rgba(251,191,36,0.12);border:1px solid rgba(251,191,36,0.28);">💬 "${lastReply}"</div>` : ''}
           <div class="livingConfQuote">"${en ? r.lineEn : r.line}"</div>
@@ -373,12 +584,10 @@ const LivingNPC = (function () {
 
   function pickConfrontationOption(idx) {
     if (!activeConfrontation) return;
-    const { data, round } = activeConfrontation;
-    const r = data.rounds[round];
+    const r = activeConfrontation.data.rounds[activeConfrontation.round];
     if (!r || !r.opts[idx]) return;
-    const opt = r.opts[idx];
-    activeConfrontation.meter = Math.max(0, Math.min(100, activeConfrontation.meter + opt.meter));
-    activeConfrontation.lastReply = isEnglish() ? opt.replyEn : opt.reply;
+    activeConfrontation.meter = Math.max(0, Math.min(100, activeConfrontation.meter + r.opts[idx].meter));
+    activeConfrontation.lastReply = isEnglish() ? r.opts[idx].replyEn : r.opts[idx].reply;
     activeConfrontation.round++;
     if (typeof AudioManager !== 'undefined' && AudioManager.playSfx) AudioManager.playSfx('sfx_stempel');
     renderConfrontationModal();
@@ -411,7 +620,7 @@ const LivingNPC = (function () {
   }
 
   // =========================================================
-  // STAGE 4: MINI-NEWSPAPER RHYTHM RECAP ("KILAS NUSAPURA")
+  // MINI-NEWSPAPER ("WARTA NUSAPURA") WITH 4-ACT ARC
   // =========================================================
   function showMiniNewspaper(force) {
     const s = getGameState();
@@ -420,11 +629,11 @@ const LivingNPC = (function () {
     lastPaperYear = yr;
 
     const en = isEnglish();
+    const arc = getStoryArc(yr);
     const sat = s && s.sat != null ? Math.round(s.sat) : 60;
     const apbd = s && s.apbd != null ? Number(s.apbd).toFixed(2) : '2.00';
     const risk = s && s.risk != null ? Math.round(s.risk) : 20;
 
-    // Pick happiest and angriest NPC from live relations
     const pool = ['wakil', 'dprd', 'sekda', 'investor', 'aktivis'].map(k => ({ key: k, rel: getActorRel(k) }));
     pool.sort((a, b) => b.rel - a.rel);
     const best = pool[0];
@@ -449,10 +658,11 @@ const LivingNPC = (function () {
     modal.innerHTML = `
       <div class="modalBox livingPaperBox" role="dialog" aria-modal="true">
         <div class="livingPaperMasthead">
-          <div style="font-size:10px;letter-spacing:2px;font-weight:900;color:#78350f;">${en ? 'SPECIAL EDITION • YEAR' : 'EDISI KILAS • TAHUN KE-'}${yr}</div>
+          <div style="font-size:10px;letter-spacing:1.6px;font-weight:900;color:#78350f;">${en ? arc.titleEn : arc.title}</div>
           <div style="font-family:Georgia,serif;font-size:24px;font-weight:900;color:#1c1917;line-height:1.1;margin-top:2px;">WARTA NUSAPURA</div>
         </div>
-        <h3 style="font-family:Georgia,serif;font-size:18px;color:#0f172a;margin:12px 0 8px;line-height:1.25;">${headline}</h3>
+        <h3 style="font-family:Georgia,serif;font-size:18px;color:#0f172a;margin:12px 0 4px;line-height:1.25;">${headline}</h3>
+        <div style="font-size:11.5px;color:#57534e;font-style:italic;margin-bottom:8px;">${en ? arc.themeEn : arc.theme}</div>
         <div class="livingPaperStats">
           <div><b>Rp ${apbd}T</b><span>APBD</span></div>
           <div><b>${sat}%</b><span>${en ? 'Approval' : 'Kepuasan'}</span></div>
@@ -484,9 +694,16 @@ const LivingNPC = (function () {
   }
 
   function buildToolbarHtml() {
+    const s = getGameState();
     const en = isEnglish();
+    const arc = getStoryArc(s && s.year ? s.year : 1);
+    const mayorPort = getCandidatePortrait(s && s.selectedMayor ? s.selectedMayor : 'ardhan');
     return `
       <div class="livingQuickStrip">
+        <div class="livingArcBadge" style="border-color:${arc.color}66;color:${arc.color};">
+          <img src="${mayorPort}" alt="Mayor" style="width:20px;height:20px;border-radius:999px;object-fit:cover;object-position:center 18%;" />
+          <span>${en ? arc.titleEn : arc.title}</span>
+        </div>
         <button type="button" class="livingQuickBtn" onclick="LivingNPC.openConfrontation()">🎙️ ${en ? 'Face NPC' : 'Hadapi NPC'}</button>
         <button type="button" class="livingQuickBtn" onclick="LivingNPC.showMiniNewspaper(true)">🗞️ ${en ? 'City Press' : 'Koran Kota'}</button>
       </div>
@@ -494,11 +711,19 @@ const LivingNPC = (function () {
   }
 
   return {
+    getCandidatePortrait,
+    getVicePortrait,
+    getCandidateWeakness,
+    getDifficultyProfile,
+    getStoryArc,
     resolveKey,
     getPortraitSrc,
     getMoodClass,
     onDecision,
     showIncomingMemo,
+    buildCampaignAttackHtml,
+    openMiniDebate,
+    resolveMiniDebate,
     openConfrontation,
     pickConfrontationOption,
     finishConfrontation,
