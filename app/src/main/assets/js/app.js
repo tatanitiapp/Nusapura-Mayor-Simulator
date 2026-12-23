@@ -2405,10 +2405,12 @@ function renderCurrentEvent() {
       if (rel >= 68) { moodIcon = '😊'; moodLabel = isEn ? 'Ally' : 'Sekutu'; moodColor = '#10b981'; }
       else if (rel < 40) { moodIcon = '😠'; moodLabel = isEn ? 'Critical' : 'Kritis'; moodColor = '#ef4444'; }
       const memQuote = typeof buildCharacterMemoryQuote === 'function' ? buildCharacterMemoryQuote(primeActorKey, rel, isEn) : '';
+      const portSrc = (typeof LivingNPC !== 'undefined' && LivingNPC.getPortraitSrc) ? LivingNPC.getPortraitSrc(primeActorKey, `${persona.name || ''} ${persona.role || ''}`) : '';
+      const moodCls = (typeof LivingNPC !== 'undefined' && LivingNPC.getMoodClass) ? LivingNPC.getMoodClass(rel) : 'mood-neutral';
       return `
       <div class="eventPersonaStage" style="border-left:3px solid ${moodColor};">
-        <div class="eventPersonaAvatarWrap" style="border-color:${moodColor};box-shadow:0 0 12px ${moodColor}55;">
-          <span>${persona.avatar}</span>
+        <div class="eventPersonaAvatarWrap" style="border-color:${moodColor};box-shadow:0 0 14px ${moodColor}66;">
+          ${portSrc ? `<img src="${portSrc}" alt="${persona.name}" class="eventPersonaPortraitImg ${moodCls}" />` : `<span>${persona.avatar}</span>`}
         </div>
         <div class="eventPersonaInfo">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
@@ -2425,6 +2427,7 @@ function renderCurrentEvent() {
     ${typeof buildAnnualMissionsStripHtml === 'function' ? buildAnnualMissionsStripHtml(isEn) : ''}
     ${typeof buildCliffhangerStripHtml === 'function' ? buildCliffhangerStripHtml(isEn) : ''}
     ${typeof buildContextualActionNudgeHtml === 'function' ? buildContextualActionNudgeHtml(isEn) : ''}
+    ${typeof LivingNPC !== 'undefined' && LivingNPC.buildToolbarHtml ? LivingNPC.buildToolbarHtml() : ''}
 
     ${currentEv.candId ? `
       <div style="display:inline-flex;align-items:center;gap:6px;background:linear-gradient(135deg,rgba(59,130,246,0.22),rgba(37,99,235,0.35));border:1px solid #60a5fa;border-radius:8px;padding:5px 12px;font-size:11px;font-weight:800;color:#bfdbfe;margin-bottom:12px;box-shadow:0 2px 8px rgba(59,130,246,0.2);">
@@ -11878,6 +11881,9 @@ function spawnFloatingDeltas(choice) {
     spawnSparkleBurst(rect.left + rect.width * 0.5, Math.max(90, rect.top + 48));
   } else if ((fx.risk && fx.risk >= 8) || (fx.sat && fx.sat <= -6)) {
     triggerCrisisShake();
+  }
+  if (typeof LivingNPC !== 'undefined' && LivingNPC.onDecision) {
+    LivingNPC.onDecision(choice, typeof currentEv !== 'undefined' ? currentEv : null);
   }
 }
 
