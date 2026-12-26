@@ -1237,6 +1237,17 @@ function getCurrentEvent() {
     }
   }
 
+  // Guaranteed 5 Jalur Takdir Walikota (Identity Routes: Yr 1 Beat 1, Yr 2 Beat 0, Yr 3 Beat 0)
+  if (typeof MayorRoutes !== 'undefined' && MayorRoutes.getGuaranteedEpisode) {
+    const routeEp = MayorRoutes.getGuaranteedEpisode(state.year, state.eventIdx, state.usedEventIds);
+    if (routeEp) {
+      state.currentActiveEvent = routeEp;
+      state.currentActiveYear = state.year;
+      state.currentActiveIdx = state.eventIdx;
+      return routeEp;
+    }
+  }
+
   // Mandatory Annual RAPBD Deliberation Event in Card at Quarter 4 (eventIdx 6 of 8)
   const isEn = typeof getGameLanguage === 'function' && getGameLanguage() === 'en';
   if (state.eventIdx === 6 && (!state.lastBudgetEventYear || state.lastBudgetEventYear !== state.year)) {

@@ -886,6 +886,7 @@ const LivingNPC = (function () {
             </div>
           </div>
         </div>
+        ${typeof MayorRoutes !== 'undefined' && MayorRoutes.buildVerdictHtml ? MayorRoutes.buildVerdictHtml(en) : ''}
         ${focusHtml}
       </div>
     `;
@@ -915,12 +916,14 @@ const LivingNPC = (function () {
     const en = isEnglish();
     const arc = getStoryArc(s && s.year ? s.year : 1);
     const mayorPort = getCandidatePortrait(s && s.selectedMayor ? s.selectedMayor : 'ardhan');
+    const route = (typeof MayorRoutes !== 'undefined' && MayorRoutes.getActiveRoute) ? MayorRoutes.getActiveRoute() : null;
+    const badgeLabel = route ? `${en ? route.labelEn : route.label} • ${en ? arc.titleEn : arc.title}` : (en ? arc.titleEn : arc.title);
     syncCityAmbientMood();
     return `
       <div class="livingQuickStrip">
-        <div class="livingArcBadge" style="border-color:${arc.color}66;color:${arc.color};">
+        <div class="livingArcBadge" style="border-color:${(route ? route.accent : arc.color)}66;color:${route ? route.accent : arc.color};">
           <img src="${mayorPort}" alt="Mayor" style="width:20px;height:20px;border-radius:999px;object-fit:cover;object-position:center 18%;" />
-          <span>${en ? arc.titleEn : arc.title}</span>
+          <span>${badgeLabel}</span>
         </div>
         <button type="button" class="livingQuickBtn" onclick="LivingNPC.openConfrontation()">🎙️ ${en ? 'Face NPC' : 'Hadapi NPC'}</button>
         <button type="button" class="livingQuickBtn" onclick="LivingNPC.showMiniNewspaper(true, false)">🗞️ ${en ? 'Press' : 'Koran'}</button>
