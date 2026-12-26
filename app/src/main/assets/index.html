@@ -371,6 +371,22 @@
       </div>
     </div>
 
+    <!-- 4 PINTU INTI UNTUK PEMULA -->
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0 10px;">
+      <button type="button" class="hamBtn" style="padding:7px 4px;font-size:11px;border-color:rgba(251,191,36,0.45);" onclick="document.getElementById('hamburgerModal').style.display='none';if(typeof openCityMapModal==='function')openCityMapModal();">
+        <span>🗺️</span><span>Peta</span>
+      </button>
+      <button type="button" class="hamBtn" style="padding:7px 4px;font-size:11px;border-color:rgba(56,189,248,0.45);" onclick="document.getElementById('hamburgerModal').style.display='none';if(typeof openCabinetModal==='function')openCabinetModal();">
+        <span>👥</span><span>Kabinet</span>
+      </button>
+      <button type="button" class="hamBtn" style="padding:7px 4px;font-size:11px;border-color:rgba(248,113,113,0.45);" onclick="document.getElementById('hamburgerModal').style.display='none';if(typeof openDprdModal==='function')openDprdModal();">
+        <span>⚖️</span><span>DPRD</span>
+      </button>
+      <button type="button" class="hamBtn" style="padding:7px 4px;font-size:11px;border-color:rgba(74,222,128,0.45);" onclick="document.getElementById('hamburgerModal').style.display='none';if(typeof openLifeModal==='function')openLifeModal();">
+        <span>🏡</span><span>Pribadi</span>
+      </button>
+    </div>
+
     <!-- TAB NAVIGATION BAR -->
     <div class="hamTabsBar" id="hamTabsBar">
       <button class="hamTabBtn active" data-cat="birokrasi"><span data-i18n="ham_tab_gov">🏛️ Tata Kelola</span> <span class="hamTabBadge" id="badgeTabBirokrasi">6</span></button>
