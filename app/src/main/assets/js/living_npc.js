@@ -1,16 +1,16 @@
 /**
- * Living NPC & Soul Engine for Walikota Simulator (Nusapura)
+ * Living NPC & Soul Engine for Walikota Simulator (Nusapura) v2
  * Modules:
  * 1. Consistent Illustrated Portraits (6 NPC + 5 Mayoral Candidates + 4 Vice-Mayoral Running Mates)
  * 2. Candidate Human Weaknesses & Dynamic Difficulty Escalation Profile
- * 3. Drama Segitiga, Incoming Reactive Memos & "Jejak Manusia" Citizen Echoes
- * 4. 2-Round NPC Confrontation Modal with live patience meter
+ * 3. Drama Segitiga, Incoming Reactive Memos & 12-Citizen "Jejak Manusia" 2-Stage Memory Echoes
+ * 4. 10 Rotating 2-Round NPC Confrontation Scenarios (dprd, investor, aktivis, sekda, wakil)
  * 5. Personalized Campaign Rival Attacks + Interactive Mini Debate
- * 6. 4-Act Story Arc Banner & Mini-Newspaper ("WARTA NUSAPURA")
+ * 6. Ambient Reactive City Mood, Live 5-District Mini-Ticker & Auto Year-End Warta Nusapura with Next-Year Focus Choice
  */
 
 const LivingNPC = (function () {
-  const VER = '20261223c';
+  const VER = '20261226';
 
   const PORTRAITS = {
     walikota: `images/portraits/walikota.jpg?v=${VER}`,
@@ -77,17 +77,26 @@ const LivingNPC = (function () {
   };
 
   const STORY_ARCS = [
-    { act: 1, title: 'Babak I: Uji Stabilitas & Kepercayaan', titleEn: 'Act I: Trial of Trust', theme: 'Buktikan Anda bukan sekadar janji kampanye.', themeEn: 'Prove you are more than campaign slogans.', color: '#38bdf8' },
-    { act: 2, title: 'Babak II: Dilema Pembangunan vs Warga', titleEn: 'Act II: Growth vs People', theme: 'Setiap proyek besar selalu meminta pengorbanan.', themeEn: 'Every major project carries a human cost.', color: '#fbbf24' },
-    { act: 3, title: 'Babak III: Tekanan Politik & Integritas', titleEn: 'Act III: Pressure & Integrity', theme: 'Parlemen, modal, dan suara jalanan mulai menguji Anda.', themeEn: 'Council, capital, and the streets test your spine.', color: '#f87171' },
-    { act: 4, title: 'Babak IV: Warisan & Pertarungan Pilkada', titleEn: 'Act IV: Legacy & Re-election', theme: 'Warga mengingat siapa Anda di saat paling sulit.', themeEn: 'Citizens remember who you were when it mattered.', color: '#4ade80' }
+    { act: 1, title: 'Babak I: Uji Stabilitas', titleEn: 'Act I: Trial of Trust', theme: 'Buktikan Anda bukan sekadar janji kampanye.', themeEn: 'Prove you are more than campaign slogans.', color: '#38bdf8' },
+    { act: 2, title: 'Babak II: Pembangunan vs Warga', titleEn: 'Act II: Growth vs People', theme: 'Setiap proyek besar selalu meminta pengorbanan.', themeEn: 'Every major project carries a human cost.', color: '#fbbf24' },
+    { act: 3, title: 'Babak III: Tekanan & Integritas', titleEn: 'Act III: Pressure & Integrity', theme: 'Parlemen, modal, dan suara jalanan menguji Anda.', themeEn: 'Council, capital, and the streets test your spine.', color: '#f87171' },
+    { act: 4, title: 'Babak IV: Warisan & Pilkada', titleEn: 'Act IV: Legacy & Re-election', theme: 'Warga mengingat siapa Anda di saat tersulit.', themeEn: 'Citizens remember who you were when it mattered.', color: '#4ade80' }
   ];
 
+  // 12 named Indonesian citizens with true 2-stage follow-up memory
   const CITIZEN_ECHOES = [
-    { name: 'Bu Siti', role: 'Pedagang Pasar Sentral', key: 'aktivis', good: 'Terima kasih Walikota, lapak kami sekarang lebih rapi dan ramai pembeli.', bad: 'Pak/Bu Wali, pembeli makin sepi sejak biaya pasar naik. Tolong ingat kami.' },
-    { name: 'Pak Joko', role: 'Pengemudi Angkot', key: 'wakil', good: 'Jalanan mulai halus, tarikan hari ini lumayan buat bayar sekolah anak.', bad: 'Macet dan banjir makin parah di jalur timur. Kami cuma butuh kepastian.' },
-    { name: 'Raka Pratama', role: 'Mahasiswa Beasiswa', key: 'sekda', good: 'Program bantuan pendidikan sangat membantu keluarga saya bertahan semester ini.', bad: 'Banyak teman saya cemas beasiswa dipangkas demi proyek besar kota.' },
-    { name: 'Bu Dewi', role: 'Kader Posyandu', key: 'aktivis', good: 'Alat kesehatan puskesmas keliling sudah turun. Ibu-ibu di kampung senang sekali.', bad: 'Antrean layanan kesehatan makin panjang, kami butuh tambahan tenaga medis.' }
+    { id: 'siti', name: 'Bu Siti', role: 'Pedagang Pasar Sentral', key: 'aktivis', good: 'Terima kasih Walikota, lapak kami sekarang lebih rapi dan ramai pembeli.', bad: 'Walikota, pembeli makin sepi sejak biaya pasar naik. Tolong ingat kami.', followPromised: 'Kami masih pegang janji Anda bulan lalu soal lapak pasar, Bu/Pak Wali.', followPatient: 'Kami masih bersabar menunggu kabar baik pasar Sentral, seperti pesan Anda kemarin.' },
+    { id: 'joko', name: 'Pak Joko', role: 'Pengemudi Angkot', key: 'wakil', good: 'Jalanan mulai halus, tarikan hari ini lumayan buat bayar sekolah anak.', bad: 'Macet dan banjir makin parah di jalur timur. Kami butuh kepastian.', followPromised: 'Benar kata Anda — sekarang kami menagih perbaikan jalur timur itu dengan hati tenang.', followPatient: 'Sudah sebulan kami sabar di kemacetan, semoga anggaran jalan segera turun.' },
+    { id: 'raka', name: 'Raka Pratama', role: 'Mahasiswa Beasiswa', key: 'sekda', good: 'Program bantuan pendidikan sangat membantu keluarga saya bertahan semester ini.', bad: 'Banyak teman saya cemas beasiswa dipangkas demi proyek besar kota.', followPromised: 'Janji Anda soal beasiswa jadi penyemangat satu angkatan kami di kampus.', followPatient: 'Kami tetap sabar menunggu kepastian daftar beasiswa semester depan.' },
+    { id: 'dewi', name: 'Bu Dewi', role: 'Kader Posyandu', key: 'aktivis', good: 'Alat kesehatan puskesmas keliling sudah turun. Ibu-ibu di kampung senang sekali.', bad: 'Antrean layanan kesehatan makin panjang, kami butuh tambahan tenaga medis.', followPromised: 'Ibu-ibu Posyandu tersenyum dengar kabar Anda akan memperjuangkan tenaga medis.', followPatient: 'Kami catat pesan sabar Anda. Semoga bidan tambahan segera tiba.' },
+    { id: 'slamet', name: 'Pak Slamet', role: 'Nelayan Bahari', key: 'aktivis', good: 'Harga es balok dan solar lebih terkendali. Hasil melaut minggu ini cukup!', bad: 'Tanggul pelabuhan bocor lagi saat pasang tinggi. Perahu kami rawan rusak.', followPromised: 'Nelayan Bahari siap gotong royong mengawal janji perbaikan tanggul Anda.', followPatient: 'Ombak musim ini tinggi, kami masih menanti giliran anggaran pesisir.' },
+    { id: 'nadia', name: 'Nadia Kusuma', role: 'Pelaku UMKM Kuliner', key: 'investor', good: 'Izin usaha digital jauh lebih cepat, gerai kedua saya akhirnya resmi buka!', bad: 'Biaya sewa dan retribusi terasa berat bagi usaha kecil baru seperti kami.', followPromised: 'Terima kasih sempat menanggapi — teman-teman UMKM ikut menaruh harapan pada Anda.', followPatient: 'Kami tahan ekspansi dulu sambil menunggu sinyal keringanan pajak UMKM.' },
+    { id: 'hendri', name: 'Hendra Gunawan', role: 'Ketua RT Bukit Asri', key: 'wakil', good: 'Pohon rindang baru sudah ditanam di bukit, udara pagi terasa jauh lebih segar.', bad: 'Longsor kecil mulai mengancam lereng belakang. Warga butuh talud cepat.', followPromised: 'Warga RT sudah berkumpul bahas tindak lanjut janji penguatan lereng Anda.', followPatient: 'Kami berjaga malam saat hujan sambil menunggu tim teknis kota turun.' },
+    { id: 'ratna', name: 'Bu Ratna', role: 'Guru SD Negeri', key: 'sekda', good: 'Renovasi ruang kelas berjalan mulus, anak-anak belajar lebih fokus sekarang.', bad: 'Atap dua kelas masih bocor saat hujan deras. Mohon jangan dilupakan.', followPromised: 'Murid-murid bersorak saat saya sampaikan pesan dukungan dari Walikota.', followPatient: 'Kami pakai ember sementara di sudut kelas sambil menunggu jadwal renovasi.' },
+    { id: 'budi', name: 'Budi Santoso', role: 'Buruh Pabrik Cakrawala', key: 'investor', good: 'Lembur dibayar tepat waktu dan angkutan pekerja jauh lebih aman.', bad: 'Rumor pemutusan kerja mulai beredar di kawasan industri timur.', followPromised: 'Pekerja menghargai sikap tegas Anda menjaga hak kami di depan pengusaha.', followPatient: 'Semoga perundingan upah minggu depan membawa kabar menenangkan.' },
+    { id: 'wulan', name: 'Wulan Sari', role: 'Relawan Bank Sampah', key: 'aktivis', good: 'Program pilah sampah mulai jalan di tiga kelurahan. Kota terasa lebih bersih!', bad: 'Tumpukan sampah di sudut pasar belum terangkut dua hari ini.', followPromised: 'Komunitas hijau siap jadi mitra langsung program kebersihan yang Anda janjikan.', followPatient: 'Kami bantu pilah mandiri dulu sambil menunggu armada angkut tambahan.' },
+    { id: 'arif', name: 'Arif Rahman', role: 'Wartawan Lokal', key: 'dprd', good: 'Keterbukaan data proyek tahun ini dipuji banyak redaksi independen.', bad: 'Warga bertanya-tanya soal keterlambatan laporan serapan anggaran kuartal ini.', followPromised: 'Redaksi mencatat komitmen transparansi Anda — siap kami kawal positif.', followPatient: 'Publik menunggu jadwal konferensi pers berikutnya agar rumor tidak liar.' },
+    { id: 'lestari', name: 'Mbak Lestari', role: 'Perawat RSUD', key: 'sekda', good: 'Stok obat esensial lengkap bulan ini, pelayanan IGD jauh lebih lega.', bad: 'Beban kerja shift malam makin berat sejak lonjakan pasien musim hujan.', followPromised: 'Terima kasih sudah peduli pada tenaga kesehatan — semangat kami ikut naik.', followPatient: 'Kami tetap siaga di IGD sambil menanti tambahan perawat kontrak.' }
   ];
 
   const NPC_META = {
@@ -107,8 +116,243 @@ const LivingNPC = (function () {
     wakil:    'dprd'
   };
 
+  // 10 Rotating Confrontations (2 per core NPC)
+  const CONFRONTATIONS = [
+    {
+      id: 'dprd_budget', key: 'dprd', title: 'Sidang Tertutup Ketua DPRD', titleEn: 'Closed-Door Council Hearing',
+      rounds: [
+        {
+          line: 'Anggaran yang Anda ajukan belum terasa adil bagi semua fraksi. Apa alasan saya harus mengetuk palu hari ini?',
+          lineEn: 'Your budget does not satisfy all factions. Why should I approve it today?',
+          opts: [
+            { tone: '🔥 Tegas', toneEn: '🔥 Firm', text: 'Ini kebutuhan darurat rakyat, fraksi tak boleh menyandera kota.', textEn: 'This is urgent for citizens; factions cannot stall the city.', meter: 12, reply: 'Berani juga Anda bicara langsung. Baik, lanjut ke poin berikut.', replyEn: 'Bold answer. Next point.' },
+            { tone: '🤝 Kompromi', toneEn: '🤝 Compromise', text: 'Kita buka ruang revisi kecil agar program daerah pemilihan tetap masuk.', textEn: 'Let us open minor revisions for district priorities.', meter: 20, reply: 'Nah, ini bahasa politik yang dewasa. Saya dengarkan.', replyEn: 'Now that is mature politics.' },
+            { tone: '🧠 Diplomatis', toneEn: '🧠 Diplomatic', text: 'Saya bawa data serapan APBD transparan agar semua fraksi aman di audit.', textEn: 'I brought clean APBD data so everyone stays audit-safe.', meter: 16, reply: 'Bagus, angka bersih mengurangi risiko politik kami.', replyEn: 'Clean numbers reduce risk.' }
+          ]
+        },
+        {
+          line: 'Kalau publik mengkritik keputusan ini minggu depan, siapa yang pasang badan?',
+          lineEn: 'If the public pushes back next week, who takes the heat?',
+          opts: [
+            { tone: '🔥 Tegas', toneEn: '🔥 Firm', text: 'Saya berdiri di depan sebagai Walikota. Dewan cukup mengawal pengawasan.', textEn: 'I stand in front as Mayor. Council handles oversight.', meter: 22, reply: 'Komitmen seperti itu jarang saya dengar di ruangan ini.', replyEn: 'Rare to hear real ownership.' },
+            { tone: '🤝 Kompromi', toneEn: '🤝 Compromise', text: 'Kita gelar konferensi pers bersama agar citra eksekutif dan dewan sama-sama kuat.', textEn: 'Hold a joint press briefing so both branches look united.', meter: 18, reply: 'Cerdas. Stabilitas koalisi terjaga.', replyEn: 'Smart move.' },
+            { tone: '🧠 Diplomatis', toneEn: '🧠 Diplomatic', text: 'Kita buka kanal aduan publik agar kritik berubah jadi perbaikan.', textEn: 'Open a feedback channel to turn criticism into fixes.', meter: 14, reply: 'Cukup masuk akal. Mari kita lihat hasilnya.', replyEn: 'Reasonable enough.' }
+          ]
+        }
+      ]
+    },
+    {
+      id: 'dprd_perda', key: 'dprd', title: 'Lobi Fraksi Soal Raperda', titleEn: 'Faction Lobby on Ordinance',
+      rounds: [
+        {
+          line: 'Beberapa anggota fraksi mengancam walk-out kalau pasal penertiban baru tidak diperlunak.',
+          lineEn: 'Several members threaten a walk-out unless the new rule is softened.',
+          opts: [
+            { tone: '🔥 Tegas', toneEn: '🔥 Firm', text: 'Aturan ini melindungi keselamatan kota. Silakan catat nama yang menolak.', textEn: 'This protects city safety. Voters will remember who stalls.', meter: 10, reply: 'Tajam sekali. Tapi Anda tahu risikonya di paripurna.', replyEn: 'Sharp. You know the risks.' },
+            { tone: '🤝 Kompromi', toneEn: '🤝 Compromise', text: 'Kita tambah masa transisi 6 bulan agar pelaku kecil sempat menyesuaikan.', textEn: 'Add a 6-month grace period for small businesses.', meter: 24, reply: 'Cukup adil! Saya yakin fraksi mau ikut meneken.', replyEn: 'Fair! Factions will sign.' },
+            { tone: '🧠 Diplomatis', toneEn: '🧠 Diplomatic', text: 'Ajak ketua fraksi meninjau langsung lokasi terdampak besok pagi.', textEn: 'Bring faction leaders on a site visit tomorrow.', meter: 18, reply: 'Melihat langsung memang sering meluluhkan sikap keras.', replyEn: 'Seeing firsthand softens stances.' }
+          ]
+        },
+        {
+          line: 'Bagaimana soal pengawasan pelaksanaannya agar tak tebang pilih?',
+          lineEn: 'How do we prevent selective enforcement?',
+          opts: [
+            { tone: '🔥 Tegas', toneEn: '🔥 Firm', text: 'Semua pelanggaran dipublikasikan di portal terbuka setiap bulan.', textEn: 'Publish all violations on an open monthly portal.', meter: 20, reply: 'Transparansi seperti itu sulit dibantah siapa pun.', replyEn: 'Hard to argue with transparency.' },
+            { tone: '🤝 Kompromi', toneEn: '🤝 Compromise', text: 'Bentuk tim gabungan eksekutif, dewan, dan tokoh masyarakat.', textEn: 'Form a joint oversight panel with community leaders.', meter: 18, reply: 'Solusi yang menyejukkan semua pihak.', replyEn: 'Calms all sides.' },
+            { tone: '🧠 Diplomatis', toneEn: '🧠 Diplomatic', text: 'Mulai dari teguran tertulis bertahap sebelum sanksi denda penuh.', textEn: 'Phase in written warnings before full fines.', meter: 16, reply: 'Pendekatan humanis yang tepat.', replyEn: 'Balanced humane approach.' }
+          ]
+        }
+      ]
+    },
+    {
+      id: 'investor_permit', key: 'investor', title: 'Negosiasi Meja Konsorsium', titleEn: 'Investor Roundtable',
+      rounds: [
+        {
+          line: 'Kami siap mengucurkan modal besar di Cakrawala, tapi perizinan lambat dan aturan lingkungan terlalu ketat.',
+          lineEn: 'We want to invest heavily in Cakrawala, but permits feel slow.',
+          opts: [
+            { tone: '🔥 Tegas', toneEn: '🔥 Firm', text: 'Standar lingkungan tak bisa ditawar. Yang dipercepat hanya izin digital.', textEn: 'Green standards stay firm; only digital permits speed up.', meter: 15, reply: 'Keras tapi jelas. Modal menyukai kepastian.', replyEn: 'Clear rules beat uncertainty.' },
+            { tone: '🤝 Kompromi', toneEn: '🤝 Compromise', text: 'Insentif pajak 2 tahun dengan syarat 60% tenaga kerja warga lokal.', textEn: '2-year tax break if 60% of hires are local.', meter: 22, reply: 'Tawaran adil dan bagus bagi citra kami!', replyEn: 'Fair deal!' },
+            { tone: '🧠 Diplomatis', toneEn: '🧠 Diplomatic', text: 'Bentuk desk investasi khusus agar proyek jalan bertahap.', textEn: 'Create a joint investment desk for phased rollout.', meter: 18, reply: 'Langkah terukur. Rekan saya akan senang.', replyEn: 'Measured move.' }
+          ]
+        },
+        {
+          line: 'Bagaimana menjamin proyek tidak mandek karena protes warga?',
+          lineEn: 'How do we prevent protests from stalling the build?',
+          opts: [
+            { tone: '🔥 Tegas', toneEn: '🔥 Firm', text: 'Selama izin sah dan CSR dipenuhi, pemkot menjamin kepastian hukum.', textEn: 'Honor permits and CSR, and City Hall protects certainty.', meter: 20, reply: 'Itu jaminan yang kami butuhkan. Sepakat!', replyEn: 'Deal!' },
+            { tone: '🤝 Kompromi', toneEn: '🤝 Compromise', text: 'Sisihkan 5% dana untuk ruang terbuka & dialog rutin dengan RT setempat.', textEn: 'Set aside 5% for parks and neighborhood dialogues.', meter: 24, reply: 'Cerdas! Risiko sosial turun drastis.', replyEn: 'Smart!' },
+            { tone: '🧠 Diplomatis', toneEn: '🧠 Diplomatic', text: 'Publikasikan dampak lingkungan secara terbuka sejak awal.', textEn: 'Publish the impact study upfront.', meter: 14, reply: 'Cukup membantu meredam rumor.', replyEn: 'Helps calm rumors.' }
+          ]
+        }
+      ]
+    },
+    {
+      id: 'investor_wage', key: 'investor', title: 'Rapat Upah & Iklim Usaha', titleEn: 'Wage & Business Climate',
+      rounds: [
+        {
+          line: 'Kenaikan upah tahun ini berpotensi memicu sebagian pabrik memindahkan operasional ke luar kota.',
+          lineEn: 'Rising wages may push some factories to relocate.',
+          opts: [
+            { tone: '🔥 Tegas', toneEn: '🔥 Firm', text: 'Kesejahteraan buruh wajib dijaga. Produktivitas bisa kita dorong bareng.', textEn: 'Protect worker pay; raise productivity together.', meter: 12, reply: 'Sikap prinsipil, walau margin kami makin sempit.', replyEn: 'Principled stance.' },
+            { tone: '🤝 Kompromi', toneEn: '🤝 Compromise', text: 'Kita imbangi kenaikan upah dengan diskon retribusi logistik pelabuhan.', textEn: 'Offset wages with port logistics fee rebates.', meter: 24, reply: 'Solusi win-win yang jarang kami temukan!', replyEn: 'True win-win!' },
+            { tone: '🧠 Diplomatis', toneEn: '🧠 Diplomatic', text: 'Buka pelatihan vokasi gratis agar kualitas tenaga kerja lokal naik.', textEn: 'Fund free vocational training to boost output.', meter: 18, reply: 'Investasi jangka panjang yang menarik.', replyEn: 'Solid long-term play.' }
+          ]
+        },
+        {
+          line: 'Maukah Anda menjamin tidak ada pungutan liar di lapangan?',
+          lineEn: 'Can you guarantee zero informal levies?',
+          opts: [
+            { tone: '🔥 Tegas', toneEn: '🔥 Firm', text: 'Saya pasang kanal aduan langsung ke meja saya — pelaku langsung dicopot.', textEn: 'Direct hotline to my desk; offenders are removed.', meter: 22, reply: 'Itu yang membuat investor berani menetap!', replyEn: 'That earns trust.' },
+            { tone: '🤝 Kompromi', toneEn: '🤝 Compromise', text: 'Semua transaksi dipindah ke sistem nontunai tanpa tatap muka.', textEn: 'Move every fee to cashless online payment.', meter: 20, reply: 'Praktis dan langsung memangkas celah.', replyEn: 'Practical fix.' },
+            { tone: '🧠 Diplomatis', toneEn: '🧠 Diplomatic', text: 'Lakukan evaluasi berkala bersama asosiasi usaha tiap kuartal.', textEn: 'Run quarterly reviews with trade groups.', meter: 15, reply: 'Bagus untuk komunikasi rutin.', replyEn: 'Good communication.' }
+          ]
+        }
+      ]
+    },
+    {
+      id: 'aktivis_banner', key: 'aktivis', title: 'Dialog Terbuka Bersama Warga', titleEn: 'Townhall with Activists',
+      rounds: [
+        {
+          line: 'Spanduk kami di depan Balaikota bukan untuk rusuh — warga hanya lelah janji tanpa bukti.',
+          lineEn: 'Our banners are not for chaos — citizens are tired of empty promises.',
+          opts: [
+            { tone: '🔥 Tegas', toneEn: '🔥 Firm', text: 'Sebutkan 3 masalah paling mendesak sekarang, saya catat tanpa perantara.', textEn: 'Give me the top 3 urgent issues right now.', meter: 22, reply: 'Akhirnya pemimpin yang mau mendengar langsung.', replyEn: 'Finally someone listens.' },
+            { tone: '🤝 Kompromi', toneEn: '🤝 Compromise', text: 'Bentuk tim warga-pemkot untuk memantau anggaran proyek minggu depan.', textEn: 'Form a joint citizen-city budget watch team.', meter: 24, reply: 'Itu langkah nyata yang kami tunggu!', replyEn: 'Real step!' },
+            { tone: '🧠 Diplomatis', toneEn: '🧠 Diplomatic', text: 'APBD terbatas, tapi saya buka data prioritas agar kalian ikut mengawasi.', textEn: 'APBD is tight, so I will open priority data.', meter: 16, reply: 'Jujur lebih baik dari janji manis.', replyEn: 'Honesty beats slogans.' }
+          ]
+        },
+        {
+          line: 'Maukah Anda turun ke lapangan akhir pekan ini tanpa pengawalan berlebihan?',
+          lineEn: 'Will you walk our neighborhood this weekend without heavy security?',
+          opts: [
+            { tone: '🔥 Tegas', toneEn: '🔥 Firm', text: 'Siap. Sabtu pagi saya datang langsung melihat kondisinya.', textEn: 'Yes. Saturday morning I will walk it myself.', meter: 24, reply: 'Warga akan menghargai kehadiran Anda.', replyEn: 'Citizens respect that.' },
+            { tone: '🤝 Kompromi', toneEn: '🤝 Compromise', text: 'Saya datang bersama Wakil dan dinas terkait agar perbaikan langsung jalan.', textEn: 'Bring my Deputy & agencies to start fixes.', meter: 20, reply: 'Biar tidak berhenti di foto saja!', replyEn: 'Action over photos.' },
+            { tone: '🧠 Diplomatis', toneEn: '🧠 Diplomatic', text: 'Mulai dari forum RW terbuka supaya semua suara tertampung.', textEn: 'Start with an open neighborhood forum.', meter: 14, reply: 'Cukup adil sebagai langkah awal.', replyEn: 'Fair start.' }
+          ]
+        }
+      ]
+    },
+    {
+      id: 'aktivis_green', key: 'aktivis', title: 'Protes Ruang Terbuka Hijau', titleEn: 'Green Space Protest',
+      rounds: [
+        {
+          line: 'Pohon-pohon tua di Bukit Asri terancam hilang demi pelebaran jalan. Di mana nurani tata kota?',
+          lineEn: 'Old trees in Bukit Asri face removal for road widening.',
+          opts: [
+            { tone: '🔥 Tegas', toneEn: '🔥 Firm', text: 'Pekerjaan saya hentikan sementara sampai kajian lingkungan ulang selesai.', textEn: 'I pause the work until a fresh green audit finishes.', meter: 24, reply: 'Keberanian seperti itu mengembalikan harapan kami!', replyEn: 'Hope restored!' },
+            { tone: '🤝 Kompromi', toneEn: '🤝 Compromise', text: 'Setiap 1 pohon ditebang diganti 5 pohon baru di taman sekitar.', textEn: 'Replant 5 new trees for every tree cleared.', meter: 18, reply: 'Lumayan, asal diawasi ketat sampai hidup.', replyEn: 'Acceptable if monitored.' },
+            { tone: '🧠 Diplomatis', toneEn: '🧠 Diplomatic', text: 'Ubah desain jalur menjadi melingkar agar pohon utama tetap selamat.', textEn: 'Redesign the lane to spare the oldest trees.', meter: 22, reply: 'Solusi kreatif yang sangat kami dukung.', replyEn: 'Creative solution.' }
+          ]
+        },
+        {
+          line: 'Siapa yang menjamin aturan itu tetap dijalankan kontraktor di lapangan?',
+          lineEn: 'Who ensures contractors obey it on-site?',
+          opts: [
+            { tone: '🔥 Tegas', toneEn: '🔥 Firm', text: 'Denda kontrak otomatis bila merusak satu pun zona lindung.', textEn: 'Automatic contract fines for protected-zone damage.', meter: 22, reply: 'Tegas dan adil. Terima kasih, Walikota.', replyEn: 'Firm and fair.' },
+            { tone: '🤝 Kompromi', toneEn: '🤝 Compromise', text: 'Relawan hijau kami beri kartu akses pengawasan langsung di lokasi.', textEn: 'Issue green volunteers direct site-watch passes.', meter: 20, reply: 'Kami siap turun membantu!', replyEn: 'Count us in.' },
+            { tone: '🧠 Diplomatis', toneEn: '🧠 Diplomatic', text: 'Wajibkan laporan foto mingguan di laman resmi kota.', textEn: 'Require weekly public photo updates.', meter: 15, reply: 'Transparansi membantu menjaga kepercayaan.', replyEn: 'Helps build trust.' }
+          ]
+        }
+      ]
+    },
+    {
+      id: 'sekda_audit', key: 'sekda', title: 'Peringatan Dini Audit APBD', titleEn: 'Early APBD Audit Alert',
+      rounds: [
+        {
+          line: 'Serapan anggaran kuartal ini meleset tipis. Jika dibiarkan, opini audit BPK kita bisa turun.',
+          lineEn: 'Budget absorption slipped this quarter. Our audit rating is at risk.',
+          opts: [
+            { tone: '🔥 Tegas', toneEn: '🔥 Firm', text: 'Panggil kepala dinas paling lambat besok pagi. Target harus dikejar.', textEn: 'Summon lagging agency heads tomorrow morning.', meter: 20, reply: 'Siap, surat panggilan segera saya terbitkan hari ini.', replyEn: 'Summons going out today.' },
+            { tone: '🤝 Kompromi', toneEn: '🤝 Compromise', text: 'Realokasi dana macet ke program perbaikan jalan & kesehatan mendesak.', textEn: 'Reallocate stalled funds to urgent roads & clinics.', meter: 24, reply: 'Langkah brilian — serapan naik sekaligus rakyat terbantu.', replyEn: 'Smart reallocation.' },
+            { tone: '🧠 Diplomatis', toneEn: '🧠 Diplomatic', text: 'Minta pendampingan teknis BPKP lebih awal agar bebas temuan.', textEn: 'Request early BPKP technical guidance.', meter: 18, reply: 'Sangat bijak, risiko temuan turun drastis.', replyEn: 'Reduces audit risk.' }
+          ]
+        },
+        {
+          line: 'Bagaimana bila ada kepala dinas senior yang masih enggan berubah?',
+          lineEn: 'What if a senior agency head resists change?',
+          opts: [
+            { tone: '🔥 Tegas', toneEn: '🔥 Firm', text: 'Mutasi berbasis kinerja berlaku untuk semua, tanpa terkecuali.', textEn: 'Merit-based rotation applies to everyone.', meter: 22, reply: 'Birokrasi akan langsung menangkap pesan tegas Anda.', replyEn: 'Clear message received.' },
+            { tone: '🤝 Kompromi', toneEn: '🤝 Compromise', text: 'Beri masa evaluasi 60 hari dengan mentor muda dari Bappeda.', textEn: 'Give a 60-day review paired with a Bappeda mentor.', meter: 18, reply: 'Adil dan meminimalkan gejolak internal.', replyEn: 'Fair and stable.' },
+            { tone: '🧠 Diplomatis', toneEn: '🧠 Diplomatic', text: 'Mulai dari penghargaan kinerja untuk dinas terbaik sebagai teladan.', textEn: 'Spotlight top agencies to inspire others.', meter: 15, reply: 'Pendekatan halus yang cukup efektif.', replyEn: 'Gentle nudge.' }
+          ]
+        }
+      ]
+    },
+    {
+      id: 'sekda_asn', key: 'sekda', title: 'Moral ASN & Beban Layanan', titleEn: 'Civil Servant Morale',
+      rounds: [
+        {
+          line: 'Antrean layanan kependudukan melonjak, sementara pegawai loket mulai kelelahan.',
+          lineEn: 'Service queues are surging and front-desk staff are burning out.',
+          opts: [
+            { tone: '🔥 Tegas', toneEn: '🔥 Firm', text: 'Terapkan antrean daring penuh mulai bulan depan tanpa alasan.', textEn: 'Roll out full online booking next month.', meter: 18, reply: 'Tantangannya besar di pelatihan, tapi sangat layak dikejar.', replyEn: 'Ambitious but worth it.' },
+            { tone: '🤝 Kompromi', toneEn: '🤝 Compromise', text: 'Tambah shift sore dengan insentif lembur layak bagi petugas loket.', textEn: 'Add evening shifts with fair overtime pay.', meter: 22, reply: 'Pegawai pasti lega dan antrean langsung terurai.', replyEn: 'Staff relieved.' },
+            { tone: '🧠 Diplomatis', toneEn: '🧠 Diplomatic', text: 'Buka mobil layanan keliling di dua kecamatan tersibuk.', textEn: 'Deploy mobile service vans to busy districts.', meter: 20, reply: 'Warga pinggiran pasti sangat terbantu!', replyEn: 'Outer districts win.' }
+          ]
+        },
+        {
+          line: 'Apakah kita perkenalkan survei kepuasan warga di tiap loket?',
+          lineEn: 'Should we add citizen satisfaction kiosks at each desk?',
+          opts: [
+            { tone: '🔥 Tegas', toneEn: '🔥 Firm', text: 'Wajib dipasang dan hasilnya terbuka tiap minggu.', textEn: 'Install them with weekly public scores.', meter: 20, reply: 'Disiplin pelayanan langsung meningkat tajam.', replyEn: 'Service sharpens fast.' },
+            { tone: '🤝 Kompromi', toneEn: '🤝 Compromise', text: 'Pasang sebagai alat evaluasi pembinaan, bukan langsung hukuman.', textEn: 'Use scores for coaching, not instant punishment.', meter: 22, reply: 'Pegawai jauh lebih mau menerimanya dengan lapang.', replyEn: 'Staff accept it.' },
+            { tone: '🧠 Diplomatis', toneEn: '🧠 Diplomatic', text: 'Uji coba di satu kecamatan percontohan dulu.', textEn: 'Pilot in one model district first.', meter: 16, reply: 'Rapi dan terukur.', replyEn: 'Neat and measured.' }
+          ]
+        }
+      ]
+    },
+    {
+      id: 'wakil_turbulence', key: 'wakil', title: 'Beda Pendapat dengan Wakil', titleEn: 'Friction with Running Mate',
+      rounds: [
+        {
+          line: 'Jujur, tim lapangan merasa keputusan besar kemarin diputuskan terlalu cepat tanpa mendengar masukan kami.',
+          lineEn: 'Honestly, our field team felt left out of yesterday’s big decision.',
+          opts: [
+            { tone: '🔥 Tegas', toneEn: '🔥 Firm', text: 'Saat darurat saya harus cepat. Tapi lain kali saya kabari Anda duluan.', textEn: 'Emergencies demand speed, but I will loop you in first.', meter: 18, reply: 'Terima kasih sudah jujur. Itu saja sudah menenangkan tim.', replyEn: 'Thanks for the honesty.' },
+            { tone: '🤝 Kompromi', toneEn: '🤝 Compromise', text: 'Mari kita jadwalkan kopi pagi 15 menit tiap Senin khusus menyamakan langkah.', textEn: '15-minute Monday coffee to stay fully aligned.', meter: 24, reply: 'Ide sederhana tapi penting sekali untuk kekompakan kita!', replyEn: 'Simple and vital.' },
+            { tone: '🧠 Diplomatis', toneEn: '🧠 Diplomatic', text: 'Saya beri Anda mandat memimpin langsung tindak lanjut di lapangan.', textEn: 'I grant you full mandate to lead field execution.', meter: 22, reply: 'Siap! Kepercayaan Anda tidak akan saya sia-siakan.', replyEn: 'I will not let you down.' }
+          ]
+        },
+        {
+          line: 'Soal rumor keretakan kita di media sosial, bagaimana kita meresponsnya?',
+          lineEn: 'How should we respond to social rumors of a split?',
+          opts: [
+            { tone: '🔥 Tegas', toneEn: '🔥 Firm', text: 'Tak perlu baper — jawab saja dengan kerja nyata berdua di lapangan.', textEn: 'Ignore gossip — answer with joint fieldwork.', meter: 22, reply: 'Setuju! Bukti jauh lebih keras dari klarifikasi.', replyEn: 'Proof beats spin.' },
+            { tone: '🤝 Kompromi', toneEn: '🤝 Compromise', text: 'Buat satu siaran singkat santai agar publik lihat kita tetap solid.', textEn: 'Record one casual joint update showing unity.', meter: 20, reply: 'Rakyat senang lihat pemimpin yang akrab.', replyEn: 'Public loves unity.' },
+            { tone: '🧠 Diplomatis', toneEn: '🧠 Diplomatic', text: 'Fokuskan juru bicara pada capaian layanan kota minggu ini.', textEn: 'Keep comms focused on weekly city wins.', meter: 16, reply: 'Rapi dan menjaga marwah kantor.', replyEn: 'Calm and dignified.' }
+          ]
+        }
+      ]
+    },
+    {
+      id: 'wakil_flood', key: 'wakil', title: 'Rapat Tengah Malam Darurat Banjir', titleEn: 'Midnight Flood Response',
+      rounds: [
+        {
+          line: 'Air mulai naik di dua RW dekat sungai. Gudang logistik cukup, tapi relawan masih terpencar.',
+          lineEn: 'River water is rising in two wards. Supplies are ready, volunteers scattered.',
+          opts: [
+            { tone: '🔥 Tegas', toneEn: '🔥 Firm', text: 'Aktifkan posko tunggal di Balaikota sekarang juga. Saya pimpin langsung.', textEn: 'Activate one command post at City Hall now.', meter: 24, reply: 'Komando jelas! Semua dinas langsung bergerak.', replyEn: 'Clear command!' },
+            { tone: '🤝 Kompromi', toneEn: '🤝 Compromise', text: 'Bagi tugas: Anda kawal evakuasi warga, saya urus pompa & pasokan logistik.', textEn: 'Split tasks: you lead evacuation, I handle pumps & aid.', meter: 22, reply: 'Pembagian yang tajam — kerja kita jadi dua kali lebih cepat!', replyEn: 'Twice as fast!' },
+            { tone: '🧠 Diplomatis', toneEn: '🧠 Diplomatic', text: 'Kirim peringatan dini resmi via SMS/WA agar warga siap sebelum puncak air.', textEn: 'Broadcast early alerts before peak crest.', meter: 18, reply: 'Warga jadi lebih tenang dan tidak panik.', replyEn: 'Prevents panic.' }
+          ]
+        },
+        {
+          line: 'Besok pagi warga akan bertanya mengapa tanggul belum tuntas diperbaiki.',
+          lineEn: 'Tomorrow morning residents will ask why the dike is unfinished.',
+          opts: [
+            { tone: '🔥 Tegas', toneEn: '🔥 Firm', text: 'Saya jelaskan apa adanya dan pasang tenggat penyelesaian terbuka.', textEn: 'Explain honestly and post a public deadline.', meter: 22, reply: 'Kejujuran memang berat di awal, tapi paling dipercaya.', replyEn: 'Honesty builds trust.' },
+            { tone: '🤝 Kompromi', toneEn: '🤝 Compromise', text: 'Prioritaskan bantuan cepat & dapur umum dulu sebelum bicara politik.', textEn: 'Prioritize warm meals and shelter before politics.', meter: 24, reply: 'Tepat sekali — empati nomor satu malam ini.', replyEn: 'Empathy first.' },
+            { tone: '🧠 Diplomatis', toneEn: '🧠 Diplomatic', text: 'Ajak tokoh RW setempat ikut menyaksikan pembukaan jadwal perbaikan.', textEn: 'Invite ward leaders to review the fix schedule.', meter: 16, reply: 'Meredam emosi dengan sangat elegan.', replyEn: 'Calms tempers well.' }
+          ]
+        }
+      ]
+    }
+  ];
+
   let memoTimer = null;
   let lastMemoTurn = -1;
+  let lastConfId = null;
   let activeConfrontation = null;
   let lastPaperYear = null;
   let debateDoneCamp = false;
@@ -128,17 +372,9 @@ const LivingNPC = (function () {
     return DIFFICULTY_PROFILES[k] || DIFFICULTY_PROFILES.normal;
   }
 
-  function getCandidatePortrait(id) {
-    return CAND_PORTRAITS[id] || PORTRAITS.walikota;
-  }
-
-  function getVicePortrait(id) {
-    return VICE_PORTRAITS[id] || PORTRAITS.wakil;
-  }
-
-  function getCandidateWeakness(id) {
-    return CAND_WEAKNESSES[id] || CAND_WEAKNESSES.ardhan;
-  }
+  function getCandidatePortrait(id) { return CAND_PORTRAITS[id] || PORTRAITS.walikota; }
+  function getVicePortrait(id) { return VICE_PORTRAITS[id] || PORTRAITS.wakil; }
+  function getCandidateWeakness(id) { return CAND_WEAKNESSES[id] || CAND_WEAKNESSES.ardhan; }
 
   function getStoryArc(year) {
     const y = Math.max(1, Math.min(4, Math.round(year || 1)));
@@ -146,26 +382,20 @@ const LivingNPC = (function () {
   }
 
   function resolveKey(actorKey, hintText) {
-    const k = String(actorKey || '').toLowerCase();
-    const h = String(hintText || '').toLowerCase();
-    const s = `${k} ${h}`;
+    const s = `${actorKey || ''} ${hintText || ''}`.toLowerCase();
     if (s.includes('dprd') || s.includes('dewan') || s.includes('fraksi') || s.includes('parlemen') || s.includes('ketua')) return 'dprd';
     if (s.includes('sekda') || s.includes('bpkad') || s.includes('inspektur') || s.includes('bappeda') || s.includes('asn') || s.includes('keuangan') || s.includes('pajak')) return 'sekda';
-    if (s.includes('investor') || s.includes('pengusaha') || s.includes('kontraktor') || s.includes('taipan') || s.includes('swasta') || s.includes('bisnis') || s.includes('kamar dagang') || s.includes('developer')) return 'investor';
-    if (s.includes('aktivis') || s.includes('warga') || s.includes('buruh') || s.includes('lsm') || s.includes('mahasiswa') || s.includes('nelayan') || s.includes('lingkungan') || s.includes('komunitas') || s.includes('demo')) return 'aktivis';
+    if (s.includes('investor') || s.includes('pengusaha') || s.includes('kontraktor') || s.includes('taipan') || s.includes('swasta') || s.includes('bisnis') || s.includes('developer')) return 'investor';
+    if (s.includes('aktivis') || s.includes('warga') || s.includes('buruh') || s.includes('lsm') || s.includes('mahasiswa') || s.includes('nelayan') || s.includes('lingkungan') || s.includes('demo')) return 'aktivis';
     if (s.includes('wakil') || s.includes('humas') || s.includes('camat') || s.includes('lurah') || s.includes('partner')) return 'wakil';
     return 'sekda';
   }
 
   function getPortraitSrc(actorKey, hintText) {
     const s = getGameState();
-    if (actorKey === 'walikota') {
-      return getCandidatePortrait(s && s.selectedMayor ? s.selectedMayor : 'ardhan');
-    }
+    if (actorKey === 'walikota') return getCandidatePortrait(s && s.selectedMayor ? s.selectedMayor : 'ardhan');
     const key = resolveKey(actorKey, hintText);
-    if (key === 'wakil' && s && s.selectedViceMayor) {
-      return getVicePortrait(s.selectedViceMayor);
-    }
+    if (key === 'wakil' && s && s.selectedViceMayor) return getVicePortrait(s.selectedViceMayor);
     return PORTRAITS[key] || PORTRAITS.sekda;
   }
 
@@ -193,9 +423,39 @@ const LivingNPC = (function () {
     return target && typeof target.relation === 'number' ? Math.round(target.relation) : 55;
   }
 
-  // =========================================================
-  // INCOMING MEMO / CITIZEN ECHOES
-  // =========================================================
+  // Dynamic ambient backdrop reacting to the city's mood
+  function syncCityAmbientMood() {
+    const s = getGameState();
+    if (!s || !document.body) return;
+    document.body.classList.remove('cityMood-bright', 'cityMood-tense', 'cityMood-campaign', 'cityMood-calm');
+    if (s.inCampaign) document.body.classList.add('cityMood-campaign');
+    else if ((s.risk || 0) >= 55 || (s.sat || 60) < 42) document.body.classList.add('cityMood-tense');
+    else if ((s.sat || 60) >= 72) document.body.classList.add('cityMood-bright');
+    else document.body.classList.add('cityMood-calm');
+  }
+
+  // Crisp 1-line clickable live 5-district mini-ticker
+  function buildDistrictTickerHtml() {
+    const s = getGameState();
+    const en = isEnglish();
+    const sat = s && s.sat != null ? Math.round(s.sat) : 65;
+    const risk = s && s.risk != null ? Math.round(s.risk) : 20;
+    const items = [
+      { n: 'Sentral', dot: risk >= 55 ? '#f87171' : '#fbbf24', msg: risk >= 55 ? (en ? 'tense' : 'ramai') : (en ? 'active' : 'stabil') },
+      { n: 'Nusajaya', dot: sat >= 68 ? '#4ade80' : '#38bdf8', msg: sat >= 68 ? (en ? 'upbeat' : 'puas') : (en ? 'steady' : 'aman') },
+      { n: 'Cakrawala', dot: '#fbbf24', msg: (s && s.apbd >= 3.5) ? (en ? 'growing' : 'tumbuh') : (en ? 'tight' : 'ketat') },
+      { n: 'Bahari', dot: '#a78bfa', msg: sat >= 60 ? (en ? 'calm' : 'tenang') : (en ? 'restless' : 'gelisah') },
+      { n: 'Bukit Asri', dot: '#4ade80', msg: (en ? 'green' : 'asri') }
+    ];
+    return `
+      <button type="button" class="livingDistrictTicker" onclick="if(typeof openCityMapModal==='function')openCityMapModal();">
+        <span class="tickerLead">🗺️</span>
+        <span class="tickerText">${items.map(i => `<span style="color:${i.dot};">●</span> ${i.n}: ${i.msg}`).join(' &nbsp;·&nbsp; ')}</span>
+      </button>
+    `;
+  }
+
+  // Incoming memos + 2-stage citizen echoes
   function showIncomingMemo(cfg) {
     const existing = document.getElementById('livingMemoToast');
     if (existing) existing.remove();
@@ -212,8 +472,8 @@ const LivingNPC = (function () {
     wrap.style.borderLeftColor = cfg.accent || meta.color;
 
     const replies = cfg.replies || [
-      { label: en ? 'Noted' : 'Saya catat', delta: 1, replyToast: en ? 'Message acknowledged.' : 'Pesan dicatat dengan baik.' },
-      { label: en ? 'Stay firm' : 'Tetap tegas', delta: -1, replyToast: en ? 'Firm stance sent.' : 'Sikap tegas dikirim.' }
+      { label: en ? 'Noted' : 'Saya catat', delta: 1, tag: 'promised', replyToast: en ? 'Message acknowledged.' : 'Pesan dicatat dengan baik.' },
+      { label: en ? 'Stay firm' : 'Tetap tegas', delta: -1, tag: 'patient', replyToast: en ? 'Firm stance sent.' : 'Sikap tegas dikirim.' }
     ];
 
     wrap.innerHTML = `
@@ -243,6 +503,11 @@ const LivingNPC = (function () {
         const r = replies[idx];
         if (r) {
           if (r.delta) nudgeActor(key, r.delta);
+          if (cfg.echoId && getGameState()) {
+            const st = getGameState();
+            st.__echoMem = st.__echoMem || {};
+            st.__echoMem[cfg.echoId] = r.tag || 'patient';
+          }
           if (typeof AudioManager !== 'undefined' && AudioManager.playSfx) AudioManager.playSfx('sfx_kas');
           const body = wrap.querySelector('.livingMemoBody');
           if (body) body.textContent = r.replyToast || (en ? 'Reply sent.' : 'Balasan terkirim.');
@@ -260,6 +525,16 @@ const LivingNPC = (function () {
   function onDecision(choice, ev) {
     const s = getGameState();
     if (!s || !choice) return;
+    syncCityAmbientMood();
+
+    // Auto-open Warta Nusapura whenever Year advances!
+    const yr = s.year || 1;
+    if (lastPaperYear !== null && yr > lastPaperYear) {
+      setTimeout(() => showMiniNewspaper(true, true), 520);
+    } else if (lastPaperYear === null) {
+      lastPaperYear = yr;
+    }
+
     const turn = s.turn || 0;
     if (turn === lastMemoTurn) return;
 
@@ -267,7 +542,6 @@ const LivingNPC = (function () {
     const fx = choice.fx || {};
     const en = isEnglish();
 
-    // Difficulty escalation: harder modes create extra political friction on risky choices
     if (fx.risk && fx.risk >= 5 && diff.dprdAggression > 1.1) {
       nudgeActor('dprd', -Math.round(diff.dprdAggression));
     }
@@ -277,20 +551,24 @@ const LivingNPC = (function () {
 
     lastMemoTurn = turn;
 
-    // Every 3rd memo becomes a heartfelt "Jejak Manusia" Citizen Echo!
+    // 2-Stage Citizen Echo ("Jejak Manusia")
     if (turn > 0 && turn % 3 === 0) {
-      const echo = CITIZEN_ECHOES[turn % CITIZEN_ECHOES.length];
+      const echo = CITIZEN_ECHOES[(turn + (s.year || 1)) % CITIZEN_ECHOES.length];
       const happy = (s.sat || 60) >= 62;
+      const mem = s.__echoMem && s.__echoMem[echo.id];
+      const msg = mem === 'promised' ? echo.followPromised : (mem === 'patient' ? echo.followPatient : (happy ? echo.good : echo.bad));
+      const tag = mem ? (en ? 'Follow-up • Citizen remembers' : 'Balasan Warga • Mengingat Janji') : (en ? 'Citizen Voice • Jejak Manusia' : 'Suara Warga • Jejak Manusia');
       setTimeout(() => {
         showIncomingMemo({
+          echoId: echo.id,
           senderKey: echo.key,
           senderName: `${echo.name} (${echo.role})`,
-          tag: en ? 'Citizen Voice • Jejak Manusia' : 'Suara Warga • Jejak Manusia',
+          tag,
           accent: happy ? '#4ade80' : '#f87171',
-          text: happy ? echo.good : echo.bad,
+          text: msg,
           replies: [
-            { label: en ? 'Promise Care' : 'Saya Perjuangkan', delta: 2, replyToast: en ? 'Thank you for remembering us.' : 'Terima kasih masih mengingat kami.' },
-            { label: en ? 'Ask Patience' : 'Mohon Bersabar', delta: 0, replyToast: en ? 'We will keep hoping.' : 'Baik, kami tetap berharap.' }
+            { label: en ? 'Promise Care' : 'Saya Perjuangkan', delta: 2, tag: 'promised', replyToast: en ? 'Thank you for remembering us.' : 'Terima kasih masih mengingat kami.' },
+            { label: en ? 'Ask Patience' : 'Mohon Bersabar', delta: 0, tag: 'patient', replyToast: en ? 'We will keep hoping.' : 'Baik, kami tetap berharap.' }
           ]
         });
       }, 650);
@@ -341,9 +619,7 @@ const LivingNPC = (function () {
     }, 650);
   }
 
-  // =========================================================
-  // CAMPAIGN PERSONALIZATION & MINI DEBATE
-  // =========================================================
+  // Personalized Campaign Attack & Mini Debate
   function buildCampaignAttackHtml(oppName) {
     const s = getGameState();
     const en = isEnglish();
@@ -400,15 +676,15 @@ const LivingNPC = (function () {
         <div class="livingConfChoices">
           <button type="button" class="livingConfOptBtn" onclick="LivingNPC.resolveMiniDebate(3.8)">
             <span class="livingConfTone">📊 ${en ? 'Data & Track Record (+3.8%)' : 'Patahkan dengan Data (+3.8%)'}</span>
-            <span class="livingConfText">${en ? 'Acknowledge the concern, present concrete budget timeline & measurable target.' : 'Akui masalahnya secara jujur, lalu paparkan target waktu & angka konkret di depan pemirsa.'}</span>
+            <span class="livingConfText">${en ? 'Acknowledge the concern, present concrete budget timeline & target.' : 'Akui masalahnya secara jujur, lalu paparkan target waktu & angka konkret.'}</span>
           </button>
           <button type="button" class="livingConfOptBtn" onclick="LivingNPC.resolveMiniDebate(2.4)">
             <span class="livingConfTone">❤️ ${en ? 'Human Empathy (+2.4%)' : 'Sentuh Hati Warga (+2.4%)'}</span>
-            <span class="livingConfText">${en ? 'Promise to walk directly into neighborhoods and listen without barriers.' : 'Tegaskan Anda hadir bukan untuk pencitraan, melainkan mendengar langsung keluhan warga kecil.'}</span>
+            <span class="livingConfText">${en ? 'Promise to walk directly into neighborhoods and listen.' : 'Tegaskan Anda hadir mendengar langsung keluhan warga kecil.'}</span>
           </button>
           <button type="button" class="livingConfOptBtn" onclick="LivingNPC.resolveMiniDebate(${diff.rivalAtkPenalty})">
             <span class="livingConfTone">⚡ ${en ? 'Sharp Counter-Attack (High Risk)' : 'Serang Balik Emosional (Berisiko)'}</span>
-            <span class="livingConfText">${en ? 'Attack the rival personally — can backfire under scrutiny!' : 'Balik menyerang lawan secara pribadi — berisiko bikin pemilih mengambang ilfil!'}</span>
+            <span class="livingConfText">${en ? 'Attack the rival personally — can backfire!' : 'Balik menyerang lawan secara pribadi — berisiko bikin pemilih ilfil!'}</span>
           </button>
         </div>
       </div>
@@ -420,106 +696,22 @@ const LivingNPC = (function () {
     const modal = document.getElementById('livingDebateModal');
     if (modal) modal.style.display = 'none';
     debateDoneCamp = true;
-    if (s && s.camp) {
-      s.camp.elek = Math.max(5, Math.min(95, (s.camp.elek || 50) + delta));
-    }
-    if (typeof AudioManager !== 'undefined' && AudioManager.playSfx) {
-      AudioManager.playSfx(delta > 0 ? 'sfx_tepuk_tangan' : 'sfx_protes');
-    }
-    if (delta > 0 && typeof spawnSparkleBurst === 'function') {
-      spawnSparkleBurst(window.innerWidth * 0.5, window.innerHeight * 0.38);
-    } else if (delta < 0 && typeof triggerCrisisShake === 'function') {
-      triggerCrisisShake();
-    }
-    if (typeof showToast === 'function') {
-      showToast(delta > 0
-        ? `🎙️ Jawaban debat memukau! Elektabilitas ${delta > 0 ? '+' : ''}${delta.toFixed(1)}%`
-        : `⚠️ Serangan balik jadi bumerang! Elektabilitas ${delta.toFixed(1)}%`);
-    }
+    if (s && s.camp) s.camp.elek = Math.max(5, Math.min(95, (s.camp.elek || 50) + delta));
+    if (typeof AudioManager !== 'undefined' && AudioManager.playSfx) AudioManager.playSfx(delta > 0 ? 'sfx_tepuk_tangan' : 'sfx_protes');
+    if (delta > 0 && typeof spawnSparkleBurst === 'function') spawnSparkleBurst(window.innerWidth * 0.5, window.innerHeight * 0.38);
+    else if (delta < 0 && typeof triggerCrisisShake === 'function') triggerCrisisShake();
+    if (typeof showToast === 'function') showToast(delta > 0 ? `🎙️ Jawaban debat memukau! Elektabilitas +${delta.toFixed(1)}%` : `⚠️ Serangan balik jadi bumerang! Elektabilitas ${delta.toFixed(1)}%`);
     if (typeof renderCampaignScreen === 'function') renderCampaignScreen();
   }
 
-  // =========================================================
-  // 2-ROUND CONFRONTATION MODAL
-  // =========================================================
-  const CONFRONTATIONS = {
-    dprd: {
-      title: 'Sidang Tertutup Ketua DPRD',
-      titleEn: 'Closed-Door Council Hearing',
-      rounds: [
-        {
-          line: 'Anggaran yang Anda ajukan belum terasa adil bagi semua fraksi. Apa alasan saya harus mengetuk palu hari ini?',
-          lineEn: 'Your proposed budget does not satisfy the factions. Why should I approve it today?',
-          opts: [
-            { tone: '🔥 Tegas', toneEn: '🔥 Firm', text: 'Ini kebutuhan darurat rakyat, fraksi tak boleh menyandera kota.', textEn: 'This is urgent for citizens; factions cannot stall the city.', meter: 12, reply: 'Berani juga Anda bicara langsung. Baik, lanjut ke poin berikut.', replyEn: 'Bold answer. Very well, next point.' },
-            { tone: '🤝 Kompromi', toneEn: '🤝 Compromise', text: 'Kita buka ruang revisi kecil agar program daerah pemilihan tetap masuk.', textEn: 'Let us open minor revisions so district priorities stay included.', meter: 20, reply: 'Nah, ini baru bahasa politik yang dewasa. Saya dengarkan.', replyEn: 'Now that is mature politics. I am listening.' },
-            { tone: '🧠 Diplomatis', toneEn: '🧠 Diplomatic', text: 'Saya bawa data serapan APBD transparan agar semua fraksi aman di audit.', textEn: 'I brought transparent APBD data so every faction stays audit-safe.', meter: 16, reply: 'Bagus, angka yang bersih mengurangi risiko politik kami.', replyEn: 'Good, clean numbers reduce our political risk.' }
-          ]
-        },
-        {
-          line: 'Terakhir — kalau publik mengkritik keputusan ini minggu depan, siapa yang pasang badan?',
-          lineEn: 'One last thing — if the public pushes back next week, who takes responsibility?',
-          opts: [
-            { tone: '🔥 Tegas', toneEn: '🔥 Firm', text: 'Saya berdiri di depan sebagai Walikota. Dewan cukup mengawal fungsi pengawasan.', textEn: 'I stand in front as Mayor. Council simply handles oversight.', meter: 22, reply: 'Menarik. Komitmen seperti itu jarang saya dengar di ruangan ini.', replyEn: 'Impressive. Rare to hear real ownership in this room.' },
-            { tone: '🤝 Kompromi', toneEn: '🤝 Compromise', text: 'Kita gelar konferensi pers bersama agar citra eksekutif dan dewan sama-sama kuat.', textEn: 'We hold a joint press briefing so both branches look united.', meter: 18, reply: 'Cerdas. Stabilitas koalisi terjaga.', replyEn: 'Smart. Coalition stability preserved.' },
-            { tone: '🧠 Diplomatis', toneEn: '🧠 Diplomatic', text: 'Kita siapkan kanal aduan terbuka sehingga kritik berubah jadi perbaikan.', textEn: 'We open a public feedback channel to turn criticism into fixes.', meter: 14, reply: 'Cukup masuk akal. Mari kita lihat hasilnya.', replyEn: 'Reasonable enough. Let us see the results.' }
-          ]
-        }
-      ]
-    },
-    investor: {
-      title: 'Negosiasi Meja Konsorsium',
-      titleEn: 'Investor Roundtable Negotiation',
-      rounds: [
-        {
-          line: 'Kami siap mengucurkan modal besar di Cakrawala, tapi perizinan masih lambat dan aturan lingkungan terlalu ketat.',
-          lineEn: 'We are ready to invest heavily in Cakrawala, but permits are slow and green rules feel strict.',
-          opts: [
-            { tone: '🔥 Tegas', toneEn: '🔥 Firm', text: 'Standar lingkungan tidak bisa ditawar. Yang bisa saya percepat hanya izin digital.', textEn: 'Green standards are non-negotiable. I will only speed up digital permits.', meter: 15, reply: 'Keras, tapi jelas. Investor lebih suka aturan pasti.', replyEn: 'Tough, but clear. Capital prefers certainty.' },
-            { tone: '🤝 Kompromi', toneEn: '🤝 Compromise', text: 'Kami beri insentif pajak 2 tahun dengan syarat 60% tenaga kerja warga lokal.', textEn: 'We offer a 2-year tax break if 60% of jobs go to local residents.', meter: 22, reply: 'Tawaran yang adil! Itu cocok untuk citra perusahaan kami juga.', replyEn: 'Fair deal! That works for our brand too.' },
-            { tone: '🧠 Diplomatis', toneEn: '🧠 Diplomatic', text: 'Mari kita bentuk desk investasi khusus agar proyek berjalan bertahap dan aman.', textEn: 'Let us form a joint investment desk to roll out safely in phases.', meter: 18, reply: 'Langkah terukur. Rekan saya akan senang mendengarnya.', replyEn: 'Measured move. My partners will like that.' }
-          ]
-        },
-        {
-          line: 'Bagaimana Anda menjamin proyek kami tidak berhenti di tengah jalan karena protes warga?',
-          lineEn: 'How do you guarantee our project will not stall due to protests?',
-          opts: [
-            { tone: '🔥 Tegas', toneEn: '🔥 Firm', text: 'Selama izin sah dan kewajiban CSR dipenuhi, pemerintah kota menjamin kepastian.', textEn: 'As long as permits and CSR are honored, City Hall ensures certainty.', meter: 20, reply: 'Itu jaminan yang kami butuhkan. Sepakat!', replyEn: 'That is the assurance we needed. Deal!' },
-            { tone: '🤝 Kompromi', toneEn: '🤝 Compromise', text: 'Sisihkan 5% dana untuk ruang terbuka dan dialog rutin dengan ketua RT setempat.', textEn: 'Allocate 5% to public parks and regular neighborhood dialogues.', meter: 24, reply: 'Sangat cerdas. Risikonya turun drastis.', replyEn: 'Very smart. Social risk drops sharply.' },
-            { tone: '🧠 Diplomatis', toneEn: '🧠 Diplomatic', text: 'Kita publikasikan seluruh dampak proyek secara terbuka sebelum alat berat masuk.', textEn: 'Publish the full impact report before ground breaks.', meter: 14, reply: 'Transparansi cukup membantu meredam rumor.', replyEn: 'Transparency helps quiet rumors.' }
-          ]
-        }
-      ]
-    },
-    aktivis: {
-      title: 'Dialog Terbuka Bersama Warga',
-      titleEn: 'Townhall Dialogue with Activists',
-      rounds: [
-        {
-          line: 'Spanduk kami di depan Balaikota bukan untuk membuat rusuh — warga hanya lelah janji tanpa bukti.',
-          lineEn: 'Our banners outside City Hall are not for chaos — citizens are tired of empty promises.',
-          opts: [
-            { tone: '🔥 Tegas', toneEn: '🔥 Firm', text: 'Sampaikan daftar 3 masalah paling mendesak sekarang, saya catat tanpa perantara.', textEn: 'Give me the top 3 urgent issues right now — no middlemen.', meter: 22, reply: 'Akhirnya pemimpin yang mau duduk dan mendengar langsung.', replyEn: 'Finally a leader willing to sit and listen.' },
-            { tone: '🤝 Kompromi', toneEn: '🤝 Compromise', text: 'Kita bentuk tim warga-pemkot untuk memantau anggaran proyek minggu depan.', textEn: 'Let us form a citizen-city team to monitor the budget next week.', meter: 24, reply: 'Itu langkah nyata yang kami tunggu selama ini.', replyEn: 'That is the real step we have waited for.' },
-            { tone: '🧠 Diplomatis', toneEn: '🧠 Diplomatic', text: 'APBD terbatas, tapi saya siap buka data prioritas agar kalian ikut mengawasi.', textEn: 'APBD is tight, so I will open priority data for joint oversight.', meter: 16, reply: 'Jujur lebih baik daripada janji manis.', replyEn: 'Honesty beats sweet promises.' }
-          ]
-        },
-        {
-          line: 'Maukah Anda turun langsung ke lapangan akhir pekan ini tanpa pengawalan berlebihan?',
-          lineEn: 'Will you visit the neighborhood yourself this weekend without heavy security?',
-          opts: [
-            { tone: '🔥 Tegas', toneEn: '🔥 Firm', text: 'Siap. Sabtu pagi saya datang langsung melihat kondisinya.', textEn: 'Yes. Saturday morning I will walk the street myself.', meter: 24, reply: 'Warga akan menghargai kehadiran Anda. Terima kasih, Walikota.', replyEn: 'Residents will respect that. Thank you, Mayor.' },
-            { tone: '🤝 Kompromi', toneEn: '🤝 Compromise', text: 'Saya datang bersama Wakil dan dinas terkait agar solusi bisa langsung jalan.', textEn: 'I will bring my Deputy and agencies so fixes start immediately.', meter: 20, reply: 'Lebih baik lagi — biar tidak berhenti di foto saja.', replyEn: 'Even better — so it does not stop at photos.' },
-            { tone: '🧠 Diplomatis', toneEn: '🧠 Diplomatic', text: 'Kita mulai dari forum RW terbuka di balai warga dulu agar semua suara terdengar.', textEn: 'Start with an open community hall forum so everyone speaks.', meter: 14, reply: 'Cukup adil sebagai langkah awal.', replyEn: 'Fair enough as a first step.' }
-          ]
-        }
-      ]
-    }
-  };
-
+  // 10 Rotating Confrontations
   function openConfrontation(actorKey) {
-    const key = CONFRONTATIONS[actorKey] ? actorKey : (['dprd', 'investor', 'aktivis'][Math.floor(Math.random() * 3)]);
-    activeConfrontation = { key, data: CONFRONTATIONS[key], round: 0, meter: 42, lastReply: '' };
+    let pool = actorKey ? CONFRONTATIONS.filter(c => c.key === actorKey) : CONFRONTATIONS;
+    if (!pool.length) pool = CONFRONTATIONS;
+    const filtered = pool.length > 1 ? pool.filter(c => c.id !== lastConfId) : pool;
+    const picked = filtered[Math.floor(Math.random() * filtered.length)] || pool[0];
+    lastConfId = picked.id;
+    activeConfrontation = { key: picked.key, data: picked, round: 0, meter: 42, lastReply: '' };
     renderConfrontationModal();
   }
 
@@ -533,11 +725,10 @@ const LivingNPC = (function () {
       modal.style.zIndex = '3900';
       document.body.appendChild(modal);
     }
-
     const { key, data, round, meter, lastReply } = activeConfrontation;
     const en = isEnglish();
     const meta = NPC_META[key] || NPC_META.dprd;
-    const portrait = PORTRAITS[key];
+    const portrait = getPortraitSrc(key, meta.name);
     const done = round >= data.rounds.length;
     const r = !done ? data.rounds[round] : null;
     const moodLabel = meter >= 75 ? (en ? 'Convinced' : 'Luluh') : (meter >= 55 ? (en ? 'Open' : 'Terbuka') : (meter >= 38 ? (en ? 'Guarded' : 'Waspada') : (en ? 'Hostile' : 'Tegang')));
@@ -619,10 +810,8 @@ const LivingNPC = (function () {
     activeConfrontation = null;
   }
 
-  // =========================================================
-  // MINI-NEWSPAPER ("WARTA NUSAPURA") WITH 4-ACT ARC
-  // =========================================================
-  function showMiniNewspaper(force) {
+  // Mini-Newspaper + Next-Year Strategic Focus Choice
+  function showMiniNewspaper(force, askFocus) {
     const s = getGameState();
     const yr = (s && s.year) ? s.year : 1;
     if (!force && lastPaperYear === yr) return;
@@ -654,6 +843,17 @@ const LivingNPC = (function () {
       document.body.appendChild(modal);
     }
 
+    const focusHtml = askFocus ? `
+      <div style="margin-top:12px;padding-top:10px;border-top:1px dashed #a8a29e;">
+        <div style="font-size:10.5px;font-weight:900;color:#78350f;letter-spacing:0.6px;margin-bottom:6px;">🎯 ${en ? `CHOOSE FOCUS FOR YEAR ${yr}:` : `PILIH FOKUS TAHUN KE-${yr}:`}</div>
+        <div class="livingFocusGrid">
+          <button type="button" class="livingFocusBtn" onclick="LivingNPC.applyYearFocus('ekonomi')">💼 <b>Ekonomi</b><br/><span>+0.25T APBD</span></button>
+          <button type="button" class="livingFocusBtn" onclick="LivingNPC.applyYearFocus('rakyat')">❤️ <b>Rakyat</b><br/><span>+4% Kepuasan</span></button>
+          <button type="button" class="livingFocusBtn" onclick="LivingNPC.applyYearFocus('reformasi')">🛡️ <b>Reformasi</b><br/><span>-6% Risiko</span></button>
+        </div>
+      </div>
+    ` : `<button type="button" class="primaryBtn" style="width:100%;margin-top:14px;" onclick="document.getElementById('livingPaperModal').style.display='none';">${en ? 'Continue Governing →' : 'Lanjut Memimpin →'}</button>`;
+
     modal.style.display = 'flex';
     modal.innerHTML = `
       <div class="modalBox livingPaperBox" role="dialog" aria-modal="true">
@@ -670,7 +870,7 @@ const LivingNPC = (function () {
         </div>
         <div class="livingPaperFaces">
           <div class="livingPaperFace good">
-            <img src="${PORTRAITS[best.key]}" alt="${NPC_META[best.key].name}" />
+            <img src="${getPortraitSrc(best.key, NPC_META[best.key].name)}" alt="${NPC_META[best.key].name}" />
             <div>
               <div style="font-size:10px;font-weight:900;color:#166534;">${en ? 'STRONGEST ALLY' : 'PALING MENDUKUNG'}</div>
               <div style="font-size:13px;font-weight:800;color:#0f172a;">${NPC_META[best.key].name}</div>
@@ -678,7 +878,7 @@ const LivingNPC = (function () {
             </div>
           </div>
           <div class="livingPaperFace bad">
-            <img src="${PORTRAITS[worst.key]}" alt="${NPC_META[worst.key].name}" />
+            <img src="${getPortraitSrc(worst.key, NPC_META[worst.key].name)}" alt="${NPC_META[worst.key].name}" />
             <div>
               <div style="font-size:10px;font-weight:900;color:#991b1b;">${en ? 'MOST CRITICAL' : 'PALING KRITIS'}</div>
               <div style="font-size:13px;font-weight:800;color:#0f172a;">${NPC_META[worst.key].name}</div>
@@ -686,11 +886,28 @@ const LivingNPC = (function () {
             </div>
           </div>
         </div>
-        <button type="button" class="primaryBtn" style="width:100%;margin-top:14px;" onclick="document.getElementById('livingPaperModal').style.display='none';">
-          ${en ? 'Continue Governing →' : 'Lanjut Memimpin →'}
-        </button>
+        ${focusHtml}
       </div>
     `;
+  }
+
+  function applyYearFocus(kind) {
+    const s = getGameState();
+    const modal = document.getElementById('livingPaperModal');
+    if (modal) modal.style.display = 'none';
+    if (s) {
+      s.yearFocus = kind;
+      if (kind === 'ekonomi') s.apbd = +(Number(s.apbd || 0) + 0.25).toFixed(2);
+      else if (kind === 'rakyat') s.sat = Math.min(100, (s.sat || 60) + 4);
+      else if (kind === 'reformasi') s.risk = Math.max(0, (s.risk || 0) - 6);
+      if (typeof updateHUD === 'function') updateHUD();
+      syncCityAmbientMood();
+    }
+    if (typeof spawnSparkleBurst === 'function') spawnSparkleBurst(window.innerWidth * 0.5, window.innerHeight * 0.35);
+    if (typeof showToast === 'function') {
+      const lbl = kind === 'ekonomi' ? '💼 Fokus Ekonomi aktif (+0.25T APBD)' : (kind === 'rakyat' ? '❤️ Fokus Rakyat aktif (+4% Kepuasan)' : '🛡️ Fokus Reformasi aktif (-6% Risiko)');
+      showToast(lbl);
+    }
   }
 
   function buildToolbarHtml() {
@@ -698,6 +915,7 @@ const LivingNPC = (function () {
     const en = isEnglish();
     const arc = getStoryArc(s && s.year ? s.year : 1);
     const mayorPort = getCandidatePortrait(s && s.selectedMayor ? s.selectedMayor : 'ardhan');
+    syncCityAmbientMood();
     return `
       <div class="livingQuickStrip">
         <div class="livingArcBadge" style="border-color:${arc.color}66;color:${arc.color};">
@@ -705,7 +923,7 @@ const LivingNPC = (function () {
           <span>${en ? arc.titleEn : arc.title}</span>
         </div>
         <button type="button" class="livingQuickBtn" onclick="LivingNPC.openConfrontation()">🎙️ ${en ? 'Face NPC' : 'Hadapi NPC'}</button>
-        <button type="button" class="livingQuickBtn" onclick="LivingNPC.showMiniNewspaper(true)">🗞️ ${en ? 'City Press' : 'Koran Kota'}</button>
+        <button type="button" class="livingQuickBtn" onclick="LivingNPC.showMiniNewspaper(true, false)">🗞️ ${en ? 'Press' : 'Koran'}</button>
       </div>
     `;
   }
@@ -719,6 +937,8 @@ const LivingNPC = (function () {
     resolveKey,
     getPortraitSrc,
     getMoodClass,
+    syncCityAmbientMood,
+    buildDistrictTickerHtml,
     onDecision,
     showIncomingMemo,
     buildCampaignAttackHtml,
@@ -729,6 +949,7 @@ const LivingNPC = (function () {
     finishConfrontation,
     closeConfrontation,
     showMiniNewspaper,
+    applyYearFocus,
     buildToolbarHtml
   };
 })();

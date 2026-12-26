@@ -2424,10 +2424,28 @@ function renderCurrentEvent() {
       </div>`;
     })()}
 
-    ${typeof buildAnnualMissionsStripHtml === 'function' ? buildAnnualMissionsStripHtml(isEn) : ''}
-    ${typeof buildCliffhangerStripHtml === 'function' ? buildCliffhangerStripHtml(isEn) : ''}
-    ${typeof buildContextualActionNudgeHtml === 'function' ? buildContextualActionNudgeHtml(isEn) : ''}
     ${typeof LivingNPC !== 'undefined' && LivingNPC.buildToolbarHtml ? LivingNPC.buildToolbarHtml() : ''}
+    ${typeof LivingNPC !== 'undefined' && LivingNPC.buildDistrictTickerHtml ? LivingNPC.buildDistrictTickerHtml() : ''}
+    ${(() => {
+      const missionsH = typeof buildAnnualMissionsStripHtml === 'function' ? buildAnnualMissionsStripHtml(isEn) : '';
+      const cliffH = typeof buildCliffhangerStripHtml === 'function' ? buildCliffhangerStripHtml(isEn) : '';
+      const nudgeH = typeof buildContextualActionNudgeHtml === 'function' ? buildContextualActionNudgeHtml(isEn) : '';
+      const extraCount = (missionsH ? 1 : 0) + (cliffH ? 1 : 0) + (nudgeH ? 1 : 0);
+      if (!extraCount) return '';
+      return `
+        <details class="cleanCardDrawer">
+          <summary class="cleanCardDrawerSum">
+            <span>📋 ${isEn ? 'Missions, Alerts & Actions' : 'Misi, Sinyal & Aksi Lanjutan'}</span>
+            <span class="cleanDrawerCount">${extraCount} ▾</span>
+          </summary>
+          <div class="cleanCardDrawerBody">
+            ${missionsH}
+            ${cliffH}
+            ${nudgeH}
+          </div>
+        </details>
+      `;
+    })()}
 
     ${currentEv.candId ? `
       <div style="display:inline-flex;align-items:center;gap:6px;background:linear-gradient(135deg,rgba(59,130,246,0.22),rgba(37,99,235,0.35));border:1px solid #60a5fa;border-radius:8px;padding:5px 12px;font-size:11px;font-weight:800;color:#bfdbfe;margin-bottom:12px;box-shadow:0 2px 8px rgba(59,130,246,0.2);">
