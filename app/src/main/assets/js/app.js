@@ -1006,6 +1006,54 @@ function renderNews() {
   }).join('');
 }
 
+let socialFilterMode = 'all';
+
+function setSocialFilter(mode) {
+  socialFilterMode = mode || 'all';
+  renderSocial();
+}
+
+function ensureSocialMetrics(post) {
+  if (post.likes == null) {
+    const seed = String(post.id || post.handle || 'x').split('').reduce((a, c) => a + c.charCodeAt(0), 0);
+    const isHot = post.type === 'anger' || post.type === 'complaint';
+    post.likes = (isHot ? 180 : 65) + (seed % 420);
+    post.reposts = (isHot ? 42 : 12) + (seed % 110);
+  }
+  if (!post.handled && (post.type === 'anger' || post.type === 'complaint')) {
+    post.viralLevel = post.reposts >= 95 ? 'viral' : (post.reposts >= 50 ? 'warm' : 'normal');
+  } else {
+    post.viralLevel = post.viralLevel || 'normal';
+  }
+  return post;
+}
+
+function handleSocialBulkRelease() {
+  if (!state.social || !state.social.length) return;
+  const lang = typeof getGameLanguage === 'function' ? getGameLanguage() : 'id';
+  const isEn = lang === 'en';
+  let count = 0;
+  state.social.forEach(p => {
+    if (!p.handled && (p.type === 'anger' || p.type === 'complaint')) {
+      p.handled = true;
+      p.statusText = '📣 Ditanggapi lewat Rilis Sikap Resmi Pemkot.';
+      p.statusText_en = '📣 Addressed via Official City Press Statement.';
+      p.replyHandle = '@WargaNusapura';
+      p.replyText = isEn ? 'Good step — please follow up with real action.' : 'Langkah baik, kami tunggu bukti nyatanya di lapangan.';
+      count++;
+    }
+  });
+  if (count > 0) {
+    state.sat = Math.min(100, (state.sat || 60) + Math.min(3, count));
+    if (typeof AudioManager !== 'undefined' && AudioManager.playSfx) AudioManager.playSfx('sfx_stempel');
+    showToast(isEn ? `📣 Released official statement for ${count} posts!` : `📣 Rilis sikap resmi meredam ${count} keluhan sekaligus!`);
+    updateHUD();
+    updateGauges();
+    renderSocial();
+    saveGame();
+  }
+}
+
 function renderSocial() {
   const lang = typeof getGameLanguage === 'function' ? getGameLanguage() : 'id';
   const isEn = lang === 'en';
@@ -1017,7 +1065,31 @@ function renderSocial() {
     return;
   }
 
-  container.innerHTML = state.social.slice(-10).reverse().map(s => {
+  const allPosts = state.social.slice(-14).reverse().map(ensureSocialMetrics);
+  const pendingCount = allPosts.filter(p => !p.handled && (p.type === 'anger' || p.type === 'complaint')).length;
+  const viralCount = allPosts.filter(p => !p.handled && p.viralLevel === 'viral').length;
+
+  const filtered = allPosts.filter(p => {
+    if (socialFilterMode === 'pending') return !p.handled && (p.type === 'anger' || p.type === 'complaint');
+    if (socialFilterMode === 'viral') return p.viralLevel === 'viral';
+    return true;
+  }).slice(0, 10);
+
+  const controlsHtml = `
+    <div class="socialFilterBar">
+      <button type="button" class="socialFilterChip ${socialFilterMode === 'all' ? 'active' : ''}" onclick="setSocialFilter('all')">${isEn ? 'All' : 'Semua'}</button>
+      <button type="button" class="socialFilterChip ${socialFilterMode === 'pending' ? 'active' : ''}" onclick="setSocialFilter('pending')">⚠️ ${isEn ? 'Pending' : 'Perlu'} (${pendingCount})</button>
+      <button type="button" class="socialFilterChip ${socialFilterMode === 'viral' ? 'active' : ''}" onclick="setSocialFilter('viral')">🔥 Viral (${viralCount})</button>
+      ${pendingCount >= 2 ? `<button type="button" class="socialBulkBtn" onclick="handleSocialBulkRelease()">📣 ${isEn ? 'Release All' : 'Rilis Cepat'}</button>` : ''}
+    </div>
+  `;
+
+  if (!filtered.length) {
+    container.innerHTML = controlsHtml + `<div class="newsEmpty">${isEn ? 'No posts match this filter.' : 'Tidak ada postingan pada filter ini.'}</div>`;
+    return;
+  }
+
+  container.innerHTML = controlsHtml + filtered.map(s => {
     const locItem = getLocalizedSocialPost(s, lang);
     let sentColor = 'var(--blue-soft)';
     let sentBg = 'rgba(255,255,255,0.035)';
@@ -1032,27 +1104,41 @@ function renderSocial() {
     const isPending = !s.handled && (s.type === 'anger' || s.type === 'complaint');
     const highlightedText = typeof highlightGovTerms === 'function' ? highlightGovTerms(locItem.displayText) : locItem.displayText;
     const statusDisplay = locItem.displayStatus || '';
+    const viralBadge = s.viralLevel === 'viral'
+      ? `<span class="socialViralTag viral">🔥 VIRAL</span>`
+      : (s.viralLevel === 'warm' && isPending ? `<span class="socialViralTag warm">⚡ ${isEn ? 'Rising' : 'Hangat'}</span>` : '');
+
+    const portSrc = (typeof LivingNPC !== 'undefined' && LivingNPC.getPortraitSrc)
+      ? LivingNPC.getPortraitSrc('', `${locItem.displayHandle || ''} ${locItem.displayText || ''}`)
+      : '';
 
     return `
-      <div class="socialItemInteractive" style="background:${sentBg};border-left:3.5px solid ${sentColor};">
+      <div class="socialItemInteractive ${s.viralLevel === 'viral' && isPending ? 'isViral' : ''}" style="background:${sentBg};border-left:3.5px solid ${sentColor};">
         <div class="socialHeaderRow">
           <div class="socialUserGroup">
-            <div class="socialAvatarBadge">${s.avatar || '👤'}</div>
+            <div class="socialAvatarBadge ${portSrc ? 'hasPortrait' : ''}">
+              ${portSrc ? `<img src="${portSrc}" alt="${locItem.displayHandle}" />` : (s.avatar || '👤')}
+            </div>
             <div>
-              <div class="socialHandleText">${locItem.displayHandle}</div>
+              <div class="socialHandleText">${locItem.displayHandle} ${viralBadge}</div>
             </div>
           </div>
           <span class="socialTagSentiment">${s.sentiment || '💬'}</span>
         </div>
         <div class="socialBodyText">${highlightedText}</div>
+        <div class="socialMetricRow">
+          <span>❤️ ${s.likes}</span>
+          <span>🔁 ${s.reposts}</span>
+        </div>
         ${isPending ? `
           <div class="socialActionRow">
             <button class="socialActionBtn" onclick="handleSocialAction('${s.id}', 'ignore')">${isEn ? '🤫 Ignore' : '🤫 Diam'}</button>
             <button class="socialActionBtn" onclick="handleSocialAction('${s.id}', 'clarify')">${isEn ? '📢 Clarify' : '📢 Klarifikasi'}</button>
             <button class="socialActionBtn" onclick="handleSocialAction('${s.id}', 'apologize')">${isEn ? '🙏 Apologize' : '🙏 Minta Maaf'}</button>
-            <button class="socialActionBtn blockRisk" onclick="handleSocialAction('${s.id}', 'block')">${isEn ? '🚫 Block (Risk)' : '🚫 Blokir (Risiko)'}</button>
+            <button class="socialActionBtn blockRisk" onclick="handleSocialAction('${s.id}', 'block')">${isEn ? '🚫 Block' : '🚫 Blokir'}</button>
           </div>
         ` : (statusDisplay ? `<div class="socialHandledText">${statusDisplay}</div>` : '')}
+        ${s.replyText ? `<div class="socialNetizenReply"><b>${s.replyHandle || '@NetizenNusapura'}:</b> "${s.replyText}"</div>` : ''}
       </div>
     `;
   }).join('');
@@ -1062,6 +1148,7 @@ function handleSocialAction(postId, action) {
   if (!state.social) return;
   const post = state.social.find(p => p.id === postId);
   if (!post) return;
+  ensureSocialMetrics(post);
 
   const lang = typeof getGameLanguage === 'function' ? getGameLanguage() : 'id';
   const isEn = lang === 'en';
@@ -1070,6 +1157,10 @@ function handleSocialAction(postId, action) {
   if (action === 'ignore') {
     post.statusText = '🤫 Didiamkan oleh Pemkot';
     post.statusText_en = '🤫 Ignored by City Administration';
+    post.likes += 95;
+    post.reposts += 48;
+    post.replyHandle = '@SuaraWarga';
+    post.replyText = isEn ? 'Silence says a lot… people are noticing.' : 'Didiamkan begini malah bikin warga makin ramai bicara.';
     if (post.type === 'anger' || post.type === 'complaint') {
       state.sat = Math.max(0, state.sat - 1);
     }
@@ -1077,31 +1168,46 @@ function handleSocialAction(postId, action) {
   } else if (action === 'clarify') {
     post.statusText = '📢 Diklarifikasi: Humas Pemkot menyampaikan penjelasan resmi.';
     post.statusText_en = '📢 Clarified: City PR released an official clarification.';
+    post.likes += 60;
+    post.replyHandle = '@WargaKritis';
+    post.replyText = isEn ? 'Fair explanation — now show us real progress.' : 'Penjelasannya lumayan jelas, semoga cepat terealisasi!';
     state.sat = Math.min(100, state.sat + 1);
     showToast(isEn ? '📢 Official clarification published to social feeds.' : '📢 Klarifikasi resmi dikirimkan ke warganet.');
   } else if (action === 'apologize') {
     post.statusText = '🙏 Dibalas: Walikota menyampaikan permohonan maaf & janji perbaikan.';
     post.statusText_en = '🙏 Addressed: Mayor issued a public apology & pledged swift fixes.';
+    post.likes += 140;
+    post.reposts += 24;
+    post.replyHandle = '@KomunitasNusapura';
+    post.replyText = isEn ? 'Respect to the Mayor for owning it!' : 'Salut mau turun & minta maaf langsung. Kami kawal perbaikannya!';
     state.sat = Math.min(100, state.sat + 2);
     updateActorRelations({ LSM: 2, MediaLokal: 2 });
     showToast(isEn ? '🙏 Formal apology delivered to the public.' : '🙏 Permohonan maaf resmi disampaikan ke warga.');
   } else if (action === 'block') {
+    post.likes += 220;
+    post.reposts += 140;
+    post.viralLevel = 'viral';
     if (Math.random() < 0.40) {
       post.statusText = '🚫 Komentar diblokir (VIRAL BACKLASH!)';
       post.statusText_en = '🚫 Comment blocked (VIRAL BACKLASH!)';
+      post.replyHandle = '@AktivisDigital';
+      post.replyText = isEn ? 'Screenshot saved! Censorship never fixes a city!' : 'Tangkapan layar sudah viral! Memblokir kritik tak selesaikan masalah!';
       state.sat = Math.max(0, state.sat - 5);
       updateActorRelations({ LSM: -8, Influencer: -8, MediaLokal: -6 });
-      showToast(isEn ? '🚨 Censorship controversy! Silencing critical comments sparked viral outrage! Approval -5%!' : '🚨 Kontroversi! Aksi pembungkaman komentar viral di TikTok & X! Kepuasan Warga -5%!');
+      if (typeof triggerCrisisShake === 'function') triggerCrisisShake();
+      showToast(isEn ? '🚨 Censorship controversy! Sparked viral outrage! Approval -5%!' : '🚨 Kontroversi! Aksi pembungkaman komentar viral! Kepuasan Warga -5%!');
       if (!state.news) state.news = [];
-      state.news.push({ 
-        year: `Thn ${state.year}`, 
+      state.news.push({
+        year: `Thn ${state.year}`,
         text: 'Aksi pemblokiran komentar kritik warga di akun resmi pemkot diprotes aktivis digital.',
         text_en: 'Censorship of critical citizen comments on official city accounts sparks digital rights protests.',
-        mood: -1 
+        mood: -1
       });
     } else {
       post.statusText = '🚫 Komentar telah diblokir.';
       post.statusText_en = '🚫 Comment silenced quietly.';
+      post.replyHandle = '@NetizenAnon';
+      post.replyText = isEn ? 'Wait… did that comment just disappear?' : 'Loh, komentarnya kok hilang ya?';
       showToast(isEn ? '🚫 Comment removed without immediate public backlash.' : '🚫 Komentar diblokir tanpa timbul kegaduhan.');
     }
   }
@@ -10653,7 +10759,20 @@ function renderCivicNetTrending(lang) {
 }
 
 function filterCivicTopic(topic) {
-  showToast((typeof getGameLanguage === 'function' && getGameLanguage() === 'en') ? `🔍 Filtering CivicNet feed by topic: ${topic}` : `🔍 Memfilter obrolan CivicNet untuk topik: ${topic}`);
+  const isEn = typeof getGameLanguage === 'function' && getGameLanguage() === 'en';
+  const low = String(topic || '').toLowerCase();
+  const distKeys = ['nusajaya', 'sentral', 'cakrawala', 'bahari', 'bukitasri'];
+  const hitDist = distKeys.find(k => low.includes(k) || (k === 'bukitasri' && low.includes('bukit')));
+  if (hitDist && typeof openCityMapModal === 'function') {
+    openCityMapModal();
+    if (typeof selectCityDistrict === 'function') selectCityDistrict(hitDist);
+    showToast(isEn ? `🗺️ Inspecting district for ${topic}` : `🗺️ Membuka peta wilayah untuk topik ${topic}`);
+    return;
+  }
+  const wantsHot = low.includes('banjir') || low.includes('kpk') || low.includes('demo') || low.includes('flood') || low.includes('probe') || low.includes('rally');
+  socialFilterMode = wantsHot ? 'pending' : 'all';
+  renderSocial();
+  showToast(isEn ? `🔍 Showing ${topic} posts` : `🔍 Menampilkan sorotan ${topic}`);
 }
 
 function openQuickTweetModal() {
